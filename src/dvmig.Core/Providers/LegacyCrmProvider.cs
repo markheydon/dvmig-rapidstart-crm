@@ -119,10 +119,10 @@ public class LegacyCrmProvider : IDataverseProvider, IDisposable
            {
                var response = _client.Execute(
                new RetrieveEntityRequest
-                 {
-                     LogicalName = entityLogicalName,
-                     EntityFilters = EntityFilters.Attributes
-                 }
+               {
+                   LogicalName = entityLogicalName,
+                   EntityFilters = EntityFilters.Attributes
+               }
             ) as RetrieveEntityResponse;
 
                return response?.EntityMetadata;

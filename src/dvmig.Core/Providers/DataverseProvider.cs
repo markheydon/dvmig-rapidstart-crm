@@ -121,10 +121,10 @@ public class DataverseProvider : IDataverseProvider, IDisposable
                {
                    var response = await _client.ExecuteAsync(
                    new RetrieveEntityRequest
-                    {
-                        LogicalName = entityLogicalName,
-                        EntityFilters = EntityFilters.Attributes
-                    },
+                   {
+                       LogicalName = entityLogicalName,
+                       EntityFilters = EntityFilters.Attributes
+                   },
                    token
                 ) as RetrieveEntityResponse;
 

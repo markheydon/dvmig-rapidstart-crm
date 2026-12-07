@@ -59,18 +59,18 @@ public static class CliUI
            {
                var progress = new Progress<string>(msg =>
             {
-                  var isPersistent = lineByLine ||
-                  msg.StartsWith(UiMarkup.Yellow) ||
-                  msg.StartsWith(UiMarkup.Red);
+                var isPersistent = lineByLine ||
+                msg.StartsWith(UiMarkup.Yellow) ||
+                msg.StartsWith(UiMarkup.Red);
 
-                  if (isPersistent)
-                      AnsiConsole.MarkupLine(
-                      $"{UiMarkup.Grey}" +
-                      $"[[{DateTime.Now:HH:mm:ss}]][/] {msg}"
-                   );
-                  else
-                      ctx.Status(msg);
-              });
+                if (isPersistent)
+                    AnsiConsole.MarkupLine(
+                    $"{UiMarkup.Grey}" +
+                    $"[[{DateTime.Now:HH:mm:ss}]][/] {msg}"
+                 );
+                else
+                    ctx.Status(msg);
+            });
 
                logger.AttachProgress(progress);
 

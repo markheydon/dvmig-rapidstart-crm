@@ -432,21 +432,21 @@ public class SyncActions(
                          new Progress<string>(
                             msg =>
                             {
-                                  var isCritical =
-                                 msg.Contains(
-                                    UiMarkup.Wait,
-                                    StringComparison.Ordinal
-                                 ) ||
-                                 msg.Contains(
-                                    ErrorKeywords.TooManyRequests,
-                                    StringComparison.OrdinalIgnoreCase
-                                 ) ||
-                                 msg.StartsWith(UiMarkup.Yellow) ||
-                                 msg.StartsWith(UiMarkup.Red);
+                                var isCritical =
+                               msg.Contains(
+                                  UiMarkup.Wait,
+                                  StringComparison.Ordinal
+                               ) ||
+                               msg.Contains(
+                                  ErrorKeywords.TooManyRequests,
+                                  StringComparison.OrdinalIgnoreCase
+                               ) ||
+                               msg.StartsWith(UiMarkup.Yellow) ||
+                               msg.StartsWith(UiMarkup.Red);
 
-                                  if (isCritical)
-                                      AnsiConsole.MarkupLine(msg);
-                              }
+                                if (isCritical)
+                                    AnsiConsole.MarkupLine(msg);
+                            }
                          )
                       );
 
