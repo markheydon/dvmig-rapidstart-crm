@@ -4,28 +4,21 @@
   <img src="/assets/img/sync-recommended-run.png" width="400px" />
 </figure>
 
-You can either download a binary release or clone the repo and build it
-yourself.
+This RapidStart CRM fork is **CLI-only on .NET 10** and does not ship
+upstream-style Windows CLI zips (see [plan/RELEASE.md](../plan/RELEASE.md)).
+Clone the repository and run the CLI from source.
 
-* Download:
-   * Get the latest [release](https://github.com/danielsolin/dvmig/releases),
-   * Unzip it, right-click `dvmig.Cli.exe` and select "Properties". Check
-     "Unblock" at the bottom of the "General" tab and click "Ok".
-   * Double-click `dvmig.Cli.exe`.
+```console
+# Clone this fork (upstream engine: https://github.com/danielsolin/dvmig)
+git clone https://github.com/markheydon/dvmig-rapidstart-crm.git
+cd dvmig-rapidstart-crm
 
-* Build:
-   ```console
-   # Clone the repository
-   git clone https://github.com/danielsolin/dvmig.git
-   cd dvmig
+# Requires the SDK pinned in global.json
+dotnet build dvmig.slnx -c Release
 
-   # Build the solution
-   dotnet restore
-   dotnet build
-
-   # Run
-   dotnet run --project src/dvmig.Cli
-   ```
+# Run
+dotnet run --project src/dvmig.Cli -c Release --no-build
+```
 
 ### Usage
 
