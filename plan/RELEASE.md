@@ -6,7 +6,7 @@ This derivative **does not** publish `dvmig.XTB` to NuGet.org or ship upstream `
 
 ## Steps
 
-1. Ensure `main` is green on CI (`dvmig.linux.slnf` on Ubuntu).
+1. Ensure `main` is green on CI (`dvmig.sln` on Ubuntu).
 2. Merge release changes.
 3. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`
 4. Confirm [`.github/workflows/release.yml`](../.github/workflows/release.yml) and the GitHub Releases page.

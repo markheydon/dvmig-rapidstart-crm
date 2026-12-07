@@ -9,7 +9,7 @@
 
 - Operating and extending Daniel Solin's dvmig for **RapidStart CRM** source environments and **D365 Sales / Customer Service** targets.
 - Documentation and runbooks for that migration programme.
-- .NET 10 upgrade, Linux-first CI, and removal of legacy Windows UI (`dvmig.XTB`) as part of G2 in [GOALS.md](GOALS.md).
+- **.NET 10** CLI-only delivery, Linux-first CI, and removal of legacy Windows UI (`dvmig.XTB`) and the Dataverse plug-in (see [adr/adr-0001-net10-cli-only.md](adr/adr-0001-net10-cli-only.md)).
 - Provider and connectivity fixes required for programme environments (for example CRM Online / Dataverse auth paths).
 
 ---
@@ -21,7 +21,7 @@ Do not implement without an explicit scope change.
 - Presenting this repo as the original dvmig or implying Mark Heydon authored the engine.
 - Competing with upstream NuGet packages (`dvmig.XTB`, etc.).
 - Unrelated Dataverse products with no RapidStart/programme link.
-- Central package management, xUnit v3, or full template test stack until the .NET 10 upgrade work lands (see [CONVENTIONS.md](CONVENTIONS.md)).
+- Re-introducing XrmToolBox or server-side audit-preservation plug-ins in this fork.
 
 ---
 
@@ -30,3 +30,4 @@ Do not implement without an explicit scope change.
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-07 | Initial scope | New derivative repository |
+| 2026-12-07 | .NET 10 CLI-only | G2 upgrade landed |

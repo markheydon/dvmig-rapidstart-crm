@@ -1,3 +1,4 @@
+using System.Globalization;
 using dvmig.Core.Interfaces;
 using dvmig.Core.Providers;
 using dvmig.Core.Settings;
@@ -79,7 +80,7 @@ public class SettingsActions(
                   $"{"Language".t()}: " +
                   $"{GetCurrentLanguageName(settings.Language)}",
                    SettingChoice.Back => "Back".t(),
-                   _ => throw new ArgumentOutOfRangeException()
+                   _ => throw new ArgumentOutOfRangeException(nameof(c))
                })
                .AddChoices(
                   Enum.GetValues<SettingChoice>()
@@ -158,7 +159,7 @@ public class SettingsActions(
            {
                LanguageChoice.English => "English".t(),
                LanguageChoice.Swedish => "Swedish".t(),
-               _ => throw new ArgumentOutOfRangeException()
+               _ => throw new ArgumentOutOfRangeException(nameof(c))
            })
            .AddChoices(Enum.GetValues<LanguageChoice>());
 
@@ -189,8 +190,9 @@ public class SettingsActions(
                  + $" ({"Threads".t()}):"
               )
               .UseConverter(i => i == 5
-                 ? $"{i} ({"Recommended".t()})"
-                 : i.ToString())
+                 ? $"{i.ToString(CultureInfo.InvariantCulture)} " +
+                   $"({"Recommended".t()})"
+                 : i.ToString(CultureInfo.InvariantCulture))
               .AddChoices(SystemConstants.SyncSettings.ParallelismOptions)
         );
 
@@ -241,7 +243,7 @@ public class SettingsActions(
                   $"{StringMasker.GetEnvironmentUrl(current)}",
                    ConnectionSettingChoice.TestConn => "Test Connection".t(),
                    ConnectionSettingChoice.Back => "Back".t(),
-                   _ => throw new ArgumentOutOfRangeException()
+                   _ => throw new ArgumentOutOfRangeException(nameof(c))
                })
                .AddChoices(Enum.GetValues<ConnectionSettingChoice>());
 

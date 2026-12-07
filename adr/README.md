@@ -35,4 +35,4 @@ Approved binding decisions use **Accepted**. Amend with an inline status note (s
 
 | ADR | Title | Status | Agent note |
 | --- | --- | --- | --- |
-| *(none yet)* | | | |
+| [adr-0001-net10-cli-only.md](adr-0001-net10-cli-only.md) | .NET 10 CLI-only surface | **Accepted** | Binding |

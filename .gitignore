@@ -17,6 +17,9 @@
 # Mono auto generated files
 mono_crash.*
 
+# CPM conversion artefacts (local only)
+artifacts/cpm/
+
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/

@@ -1,6 +1,6 @@
 ---
 description: C# unit test conventions and skill routing for tests/
-globs: "tests/**/*.cs"
+globs: "src/dvmig.Tests/**/*.cs"
 alwaysApply: false
 ---
 
@@ -21,3 +21,4 @@ Follow the **Testing** section in `CONVENTIONS.md`. Repository assert, mock, and
 | Uncertain test platform or MTP/VSTest mode | `platform-detection` (`dotnet-test` plugin) |
 | Write, repair, or strengthen tests | `code-testing` (`dotnet-test` plugin) bound to xUnit v3, built-in `Assert`, and NSubstitute above |
 | After a meaningful production change, check coverage gaps | `test-gap-analysis` (`dotnet-test` plugin) |
+| xUnit v2 → v3 or VSTest → Microsoft Testing Platform | `migrate-xunit-to-xunit-v3`, `migrate-vstest-to-mtp` (`dotnet-test-migration` plugin) |

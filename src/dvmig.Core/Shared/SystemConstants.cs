@@ -167,21 +167,6 @@ public static class SystemConstants
     }
 
     /// <summary>
-    /// Constants for the source data preservation entity.
-    /// </summary>
-    public static class SourceData
-    {
-        public const string EntityLogicalName = "dm_sourcedata";
-        public const string PrimaryId = "dm_sourcedataid";
-        public const string Name = "dm_name";
-        public const string EntityId = "dm_sourceentityid";
-        public const string EntityLogicalNameAttr =
-           "dm_sourceentitylogicalname";
-        public const string CreatedOn = "dm_sourcecreateddate";
-        public const string ModifiedOn = "dm_sourcemodifieddate";
-    }
-
-    /// <summary>
     /// Constants for the migration failure logging entity.
     /// </summary>
     public static class MigrationFailure
@@ -383,42 +368,6 @@ public static class SystemConstants
     }
 
     /// <summary>
-    /// Constants for Dataverse plugin registration entities and attributes.
-    /// </summary>
-    public static class PluginRegistration
-    {
-        public const string AssemblyEntity = "pluginassembly";
-        public const string AssemblyId = "pluginassemblyid";
-        public const string AssemblyName = "name";
-        public const string Content = "content";
-        public const string IsolationMode = "isolationmode";
-        public const string SourceType = "sourcetype";
-        public const string PublicKeyToken = "publickeytoken";
-        public const string Version = "version";
-        public const string Culture = "culture";
-
-        public const string TypeEntity = "plugintype";
-        public const string TypeId = "plugintypeid";
-        public const string TypeName = "typename";
-        public const string FriendlyName = "friendlyname";
-
-        public const string StepEntity = "sdkmessageprocessingstep";
-        public const string StepId = "sdkmessageprocessingstepid";
-        public const string Configuration = "configuration";
-        public const string InvocationSource = "invocationsource";
-        public const string Stage = "stage";
-        public const string SupportedDeployment = "supporteddeployment";
-        public const string Rank = "rank";
-        public const string Mode = "mode";
-
-        public const string EventHandler = "eventhandler";
-
-        public const string MessageEntity = "sdkmessage";
-        public const string MessageId = "sdkmessageid";
-        public const string MessageName = "name";
-    }
-
-    /// <summary>
     /// Constants related to Dataverse connections.
     /// </summary>
     public static class Connection
@@ -445,7 +394,5 @@ public static class SystemConstants
         public const string AppName = "dvmig";
         public const string SettingsFileName = "settings.json";
         public const string StateFolderName = "state";
-        public const string PluginAssemblyName = "dvmig.Plugins.dll";
-        public const string PluginName = "dvmig.Plugins";
     }
 }

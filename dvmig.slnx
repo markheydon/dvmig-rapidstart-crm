@@ -1,0 +1,22 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/assets/" />
+  <Folder Name="/assets/img/">
+    <File Path="assets/img/dvmig-icon.png" />
+    <File Path="assets/img/main-menu.png" />
+    <File Path="assets/img/sync-recommended-run.png" />
+  </Folder>
+  <Folder Name="/doc/">
+    <File Path="docs/CLI-GUIDE.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/dvmig.Cli/dvmig.Cli.csproj" />
+    <Project Path="src/dvmig.Core/dvmig.Core.csproj" />
+    <Project Path="src/dvmig.Tests/dvmig.Tests.csproj" />
+  </Folder>
+</Solution>

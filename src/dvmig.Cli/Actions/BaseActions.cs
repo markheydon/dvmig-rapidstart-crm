@@ -11,11 +11,15 @@ namespace dvmig.Cli.Actions;
 /// </summary>
 public abstract class BaseActions
 {
-    protected readonly ConnectionManager ConnectionManager;
-    protected readonly IEnvironmentService EnvironmentService;
-    protected readonly ILogger Logger;
-    protected readonly IEntityService EntityService;
-    protected readonly ISettingsService SettingsService;
+    protected ConnectionManager ConnectionManager { get; }
+
+    protected IEnvironmentService EnvironmentService { get; }
+
+    protected ILogger Logger { get; }
+
+    protected IEntityService EntityService { get; }
+
+    protected ISettingsService SettingsService { get; }
 
     protected BaseActions(
        ConnectionManager connectionManager,

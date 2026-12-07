@@ -1,9 +1,10 @@
 using dvmig.Core.Interfaces;
 using dvmig.Core.Provisioning;
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
-using Microsoft.Xrm.Sdk.Query;
-using Moq;
+using NSubstitute;
 using static dvmig.Core.Shared.SystemConstants;
 
 
@@ -11,122 +12,92 @@ namespace dvmig.Tests;
 
 public class ProvisioningTests
 {
-    private readonly Mock<ILogger> _loggerMock;
-    private readonly Mock<IUserService> _userServiceMock;
-    private readonly Mock<IDataverseProvider> _targetMock;
+    private readonly ILogger _logger;
+    private readonly IUserService _userService;
+    private readonly IDataverseProvider _target;
     private readonly SeedingService _seedingService;
 
     public ProvisioningTests()
     {
-        _loggerMock = new Mock<ILogger>();
-        _userServiceMock = new Mock<IUserService>();
-        _targetMock = new Mock<IDataverseProvider>();
+        _logger = Substitute.For<ILogger>();
+        _userService = Substitute.For<IUserService>();
+        _target = Substitute.For<IDataverseProvider>();
 
-        _userServiceMock.Setup(
-           u => u.GetRealActiveUsersAsync(
-              It.IsAny<IDataverseProvider>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new List<Guid>());
+        _userService.GetRealActiveUsersAsync(
+           Arg.Any<IDataverseProvider>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(new List<Guid>());
 
         _seedingService = new SeedingService(
-           _loggerMock.Object,
-           _userServiceMock.Object
+           _logger,
+           _userService
         );
     }
 
     [Fact]
     public async Task InstallComponentsAsync_OrchestratesSetup()
     {
-        var service = new EnvironmentService(_loggerMock.Object);
+        var service = new EnvironmentService(_logger);
         var entityMetadata = new EntityMetadata();
         typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
            entityMetadata,
-           new AttributeMetadata[0]
+           Array.Empty<AttributeMetadata>()
         );
 
-        _targetMock.SetupSequence(
-           t => t.GetEntityMetadataAsync(
-              It.IsAny<string>(),
-              It.IsAny<CancellationToken>()
-           )
-        )
-        .ReturnsAsync((EntityMetadata?)null)
-        .ReturnsAsync(entityMetadata)
-        .ReturnsAsync((EntityMetadata?)null)
-        .ReturnsAsync(entityMetadata);
+        _target.GetEntityMetadataAsync(
+           Arg.Any<string>(),
+           Arg.Any<CancellationToken>()
+        ).Returns((EntityMetadata?)null, entityMetadata);
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.IsAny<QueryBase>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection());
+        _target.ExecuteAsync(
+           Arg.Any<OrganizationRequest>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(new OrganizationResponse());
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q => q.EntityName ==
-                    PluginRegistration.MessageEntity
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection
-        {
-            Entities = { new Entity("sdkmessage") { Id = Guid.NewGuid() } }
-        });
+        await service.InstallComponentsAsync(
+           _target,
+           TestContext.Current.CancellationToken
+        );
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(Guid.NewGuid());
-
-        try
-        {
-            await service.InstallComponentsAsync(_targetMock.Object);
-        }
-        catch (FileNotFoundException)
-        {
-        }
+        await _target.Received().ExecuteAsync(
+           Arg.Is<PublishAllXmlRequest>(r => r != null),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        );
     }
 
     [Fact]
     public async Task SeedSampleDataAsync_CreatesRecords()
     {
-        var providerMock = new Mock<IDataverseProvider>();
+        var provider = Substitute.For<IDataverseProvider>();
 
-        providerMock.Setup(
-           p => p.CreateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(Guid.NewGuid());
+        provider.CreateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(Guid.NewGuid());
 
-        providerMock.Setup(
-           p => p.UpdateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
+        provider.UpdateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         ).Returns(Task.CompletedTask);
 
-        await _seedingService.SeedSampleDataAsync(providerMock.Object, 1);
+        await _seedingService.SeedSampleDataAsync(
+           provider,
+           1,
+           TestContext.Current.CancellationToken
+        );
 
-        providerMock.Verify(
-           p => p.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       DataverseEntities.Account.Name
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
+        await provider.Received().CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    DataverseEntities.Account.Name
            ),
-           Times.Once
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         );
     }
 }

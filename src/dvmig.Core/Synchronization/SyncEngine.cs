@@ -24,7 +24,6 @@ public class SyncEngine : ISyncEngine
     private readonly IEntityService _entityService;
     private readonly ISyncStateService _syncStateService;
 
-    private bool? _isSourceDataSupported;
     private const int MaxRecursionDepth = 5;
 
     /// <summary>
@@ -383,7 +382,7 @@ public class SyncEngine : ISyncEngine
           CT ct = default
        )
     {
-        var msg = ex.Message.ToLower();
+        var msg = ex.Message.ToLowerInvariant();
 
         var isDuplicate =
            msg.Contains(ErrorKeywords.AlreadyExists) ||
@@ -482,7 +481,7 @@ public class SyncEngine : ISyncEngine
               .Where(e => !_syncStateService.IsSynced(e.Id))
               .ToList();
 
-        if (!entitiesToSync.Any())
+        if (entitiesToSync.Count == 0)
             return;
 
         var parallelOptions = new ParallelOptions
@@ -576,8 +575,6 @@ public class SyncEngine : ISyncEngine
             modifiedById ??= creatorId;
         }
 
-        await PreserveAuditDataIfRequestedAsync(entity, options, ct);
-
         var (success, failureMessage) = await CreateWithFixStrategyAsync(
            prepared,
            entity,
@@ -606,30 +603,6 @@ public class SyncEngine : ISyncEngine
         return (true, string.Empty);
     }
 
-    private async Task PreserveAuditDataIfRequestedAsync(
-       Entity entity,
-       SyncOptions options,
-       CT ct
-    )
-    {
-        if (!options.PreserveAuditData)
-            return;
-
-        try
-        {
-            await CreateSourceDataRecordAsync(_target, entity, ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(
-               ex,
-               "Audit data preservation failed for {Entity}:{Id}",
-               entity.LogicalName,
-               entity.Id
-            );
-        }
-    }
-
     private async Task CompleteSuccessfulSyncAsync(
        Entity sourceEntity,
        Entity targetEntity,
@@ -649,13 +622,6 @@ public class SyncEngine : ISyncEngine
                sourceEntity.Id
             );
 
-        if (options.PreserveAuditData)
-            await DeleteSourceDataRecordAsync(
-               _target,
-               sourceEntity.LogicalName,
-               targetEntity.Id,
-               ct
-            );
     }
 
     private async Task<(bool Success, string FailureMessage)>
@@ -808,9 +774,15 @@ public class SyncEngine : ISyncEngine
 
             if (match.Success)
             {
-                var columnName = match.Groups[1].Value.ToLower();
+                var columnName = match.Groups[1].Value;
                 var attr = entity.Attributes
-                   .FirstOrDefault(a => a.Key.ToLower() == columnName);
+                   .FirstOrDefault(a =>
+                      string.Equals(
+                         a.Key,
+                         columnName,
+                         StringComparison.OrdinalIgnoreCase
+                      )
+                   );
 
                 if (attr.Value is EntityReference er)
                     return await ResolveDependencyInternalAsync(
@@ -835,7 +807,7 @@ public class SyncEngine : ISyncEngine
         if (!m.Success)
             return false;
 
-        var type = m.Groups[1].Value.ToLower();
+        var type = m.Groups[1].Value.ToLowerInvariant();
         var id = Guid.Parse(m.Groups[2].Value);
 
         return await ResolveDependencyInternalAsync(
@@ -1009,7 +981,7 @@ public class SyncEngine : ISyncEngine
         return false;
     }
 
-    private OptionSetValue? ToOptionSetValue(object? value)
+    private static OptionSetValue? ToOptionSetValue(object? value)
     {
         if (value == null)
             return null;
@@ -1118,143 +1090,7 @@ public class SyncEngine : ISyncEngine
         }
     }
 
-    private async Task CreateSourceDataRecordAsync(
-       IDataverseProvider target,
-       Entity sourceEntity,
-       CT ct = default
-    )
-    {
-        if (!await CheckSourceDataEntityExistsAsync(target, ct))
-            return;
-
-        var hasAuditData =
-           sourceEntity.Contains(DataverseAttributes.CreatedOn) ||
-           sourceEntity.Contains(DataverseAttributes.ModifiedOn);
-
-        if (!hasAuditData)
-            return;
-
-        var sourceData = new Entity(
-           SourceData.EntityLogicalName
-        );
-
-        sourceData[SourceData.EntityId] =
-           sourceEntity.Id.ToString();
-
-        sourceData[SourceData.EntityLogicalNameAttr] =
-           sourceEntity.LogicalName.ToLowerInvariant();
-
-        if (sourceEntity.Contains(DataverseAttributes.CreatedOn))
-            sourceData[SourceData.CreatedOn] =
-               sourceEntity[DataverseAttributes.CreatedOn];
-
-        if (sourceEntity.Contains(DataverseAttributes.ModifiedOn))
-            sourceData[SourceData.ModifiedOn] =
-               sourceEntity[DataverseAttributes.ModifiedOn];
-
-        try
-        {
-            await target.CreateAsync(sourceData, ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(
-               ex,
-               "Failed to create source data record for {Entity}:{Id}",
-               sourceEntity.LogicalName,
-               sourceEntity.Id
-            );
-        }
-    }
-
-    private async Task DeleteSourceDataRecordAsync(
-       IDataverseProvider target,
-       string logicalName,
-       Guid entityId,
-       CT ct = default
-    )
-    {
-        if (!await CheckSourceDataEntityExistsAsync(target, ct))
-            return;
-
-        try
-        {
-            var entityName = SourceData.EntityLogicalName;
-            var primaryId = SourceData.PrimaryId;
-            var sourceEntityId = SourceData.EntityId;
-            var logicalNameAttr =
-               SourceData.EntityLogicalNameAttr;
-
-            var fetchXml = $@"
-                  <fetch version='1.0' output-format='xml-platform'
-                     mapping='logical' distinct='false' count='1'>
-                     <entity name='{entityName}'>
-                        <attribute name='{primaryId}' />
-                        <filter type='and'>
-                        <condition attribute='{sourceEntityId}' operator='eq' 
-                                    value='{entityId}' />
-                        <condition attribute='{logicalNameAttr}' operator='eq' 
-                                    value='{logicalName.ToLowerInvariant()}' />
-                        </filter>
-                     </entity>
-                  </fetch>";
-
-            var result = await target.RetrieveMultipleAsync(
-               new FetchExpression(fetchXml),
-               ct
-            );
-
-            if (result.Entities.Any())
-                await target.DeleteAsync(
-                   SourceData.EntityLogicalName,
-                   result.Entities[0].Id,
-                   ct
-                );
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning(
-               ex,
-               "Failed to delete source data record for {Entity}:{Id}",
-               logicalName,
-               entityId
-            );
-        }
-    }
-
-    private async Task<bool> CheckSourceDataEntityExistsAsync(
-       IDataverseProvider target,
-       CT ct
-    )
-    {
-        if (_isSourceDataSupported.HasValue)
-            return _isSourceDataSupported.Value;
-
-        try
-        {
-            var meta = await target.GetEntityMetadataAsync(
-               SourceData.EntityLogicalName,
-               ct
-            );
-
-            _isSourceDataSupported = meta != null;
-        }
-        catch
-        {
-            _isSourceDataSupported = false;
-        }
-
-        if (_isSourceDataSupported == false)
-            _logger.Warning(
-               "Source data preservation entity '{Entity}' not found. " +
-               "Audit data preservation will be disabled.",
-               SourceData.EntityLogicalName
-            );
-
-        return _isSourceDataSupported.Value;
-    }
-
-    private string FormatFailureMessage(string context, Exception ex)
+    private static string FormatFailureMessage(string context, Exception ex)
     {
         var baseEx = ex.GetBaseException();
 

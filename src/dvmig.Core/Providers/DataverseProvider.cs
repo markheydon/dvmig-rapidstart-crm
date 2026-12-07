@@ -38,7 +38,7 @@ public class DataverseProvider : IDataverseProvider, IDisposable
         _client = new ServiceClient(connectionString);
 
         if (!_client.IsReady)
-            throw new Exception(
+            throw new InvalidOperationException(
                $"Dataverse connection failed: {_client.LastError}"
             );
 
@@ -269,5 +269,6 @@ public class DataverseProvider : IDataverseProvider, IDisposable
     public void Dispose()
     {
         _client.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

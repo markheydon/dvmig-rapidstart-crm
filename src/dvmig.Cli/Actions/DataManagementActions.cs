@@ -1,3 +1,4 @@
+using System.Globalization;
 using dvmig.Core.Interfaces;
 using dvmig.Core.Shared;
 using Spectre.Console;
@@ -60,11 +61,6 @@ public class DataManagementActions(
         SpecificEntities
     }
 
-    public async Task HandleSourceDataCleanupAsync(CancellationToken ct)
-    {
-        await HandleDataCleanupAsync(ConnectionDirection.Source, ct);
-    }
-
     public async Task HandleTargetDataCleanupAsync(CancellationToken ct)
     {
         await HandleDataCleanupAsync(ConnectionDirection.Target, ct);
@@ -92,7 +88,7 @@ public class DataManagementActions(
                   WipeTargetChoice.AllRecommended => "All Recommended Entities",
                   WipeTargetChoice.SpecificEntities =>
                   "Select Specific Entities",
-                  _ => throw new ArgumentOutOfRangeException()
+                  _ => throw new ArgumentOutOfRangeException(nameof(c))
               })
               .AddChoices(Enum.GetValues<WipeTargetChoice>())
         );
@@ -116,7 +112,10 @@ public class DataManagementActions(
         else
         {
             var list = SyncSettings.RecommendedEntities
-               .Select(e => char.ToUpper(e[0]) + e.Substring(1))
+               .Select(e =>
+                  char.ToUpper(e[0], CultureInfo.InvariantCulture) +
+                  e.Substring(1)
+               )
                .ToList();
 
             var entityNames = list.Count > 1

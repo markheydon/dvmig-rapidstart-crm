@@ -66,7 +66,7 @@ public static class EntityHelper
         if (ex == null)
             return false;
 
-        var msg = ex.Message.ToLower();
+        var msg = ex.Message.ToLowerInvariant();
 
         bool isTransient =
            msg.Contains(ErrorCodes.ServiceProtectionLimit) ||

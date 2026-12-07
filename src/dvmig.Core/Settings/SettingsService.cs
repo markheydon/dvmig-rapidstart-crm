@@ -117,7 +117,7 @@ public class SettingsService : ISettingsService
     /// <summary>
     /// Encrypts the specified text.
     /// </summary>
-    private string Encrypt(string text)
+    private static string Encrypt(string text)
     {
         if (string.IsNullOrEmpty(text))
             return string.Empty;
@@ -149,7 +149,7 @@ public class SettingsService : ISettingsService
     /// <summary>
     /// Decrypts the specified base64 string.
     /// </summary>
-    private string Decrypt(string base64)
+    private static string Decrypt(string base64)
     {
         if (string.IsNullOrEmpty(base64))
             return string.Empty;

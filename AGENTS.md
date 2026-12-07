@@ -17,30 +17,22 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 
 ## Tech stack
 
-- **SDK:** .NET 10 (pinned in `global.json`) with .NET 9 targeting pack for CLI/tests until upgraded.
+- **SDK:** .NET 10 (pinned in `global.json`).
+- **Projects:** `dvmig.Core`, `dvmig.Cli`, `dvmig.Tests` on `net10.0` only.
 - **Engine:** Daniel Solin's `dvmig.Core` (do not present changes as rewriting authorship).
-- **Tests today:** xUnit v2, Moq in `src/dvmig.Tests/`.
-- **Tests planned:** xUnit v3 / MTP after the .NET 10 upgrade.
+- **Tests:** xUnit v3 on Microsoft.Testing.Platform, NSubstitute.
+- **Packages:** Central Package Management in `Directory.Packages.props`.
 
 ## Build and test
 
-Full tree (Windows or when `net48` / XTB still present):
-
 ```bash
-dotnet build dvmig.sln -c Release
+bash scripts/verify-no-em-dash.sh
+dotnet format dvmig.sln --verify-no-changes
+dotnet build dvmig.sln -c Release -warnaserror
 dotnet test dvmig.sln -c Release --no-build
 ```
 
-Linux, Dev Container, and **CI** (until .NET 10 upgrade removes Windows targets):
-
-```bash
-bash scripts/verify-no-em-dash.sh
-dotnet format dvmig.linux.slnf --verify-no-changes
-dotnet build dvmig.linux.slnf -c Release -warnaserror
-dotnet test dvmig.linux.slnf -c Release --no-build
-```
-
-`dvmig.linux.slnf` excludes `dvmig.XTB`. `dvmig.Core` builds `netstandard2.0` only on non-Windows OS.
+`dvmig.Core` builds on Linux and in CI. There is no XrmToolBox plugin or Dataverse plug-in in this fork.
 
 ## Skills
 
@@ -51,7 +43,7 @@ dotnet test dvmig.linux.slnf -c Release --no-build
 | Source | In this repo |
 | --- | --- |
 | Project skills | [`.agents/skills/`](.agents/skills/) |
-| .NET plugin bundles | `dotnet`, `dotnet-blazor`, `dotnet-test`, `dotnet-data`, `dotnet-nuget` |
+| .NET plugin bundles | `dotnet`, `dotnet-blazor`, `dotnet-data`, `dotnet-msbuild`, `dotnet-nuget`, `dotnet-test`, `dotnet-test-migration`, `dotnet-upgrade` |
 | `dotnet-inspect` companion | [`.agents/skills/dotnet-inspect/`](.agents/skills/dotnet-inspect/) |
 
 ### Project skills
@@ -66,28 +58,26 @@ dotnet test dvmig.linux.slnf -c Release --no-build
 
 ### Central package management
 
-**Not in use.** Do not add `Directory.Packages.props` or move package versions without an explicit user request tied to the .NET 10 upgrade.
-
-Do not add or remove NuGet packages unless the user explicitly instructs that work.
+Versions live in [`Directory.Packages.props`](Directory.Packages.props). Project files use versionless `PackageReference` items. Bump versions there unless a one-off `VersionOverride` is documented.
 
 ## Not allowed without explicit instruction
 
 - Modify CI/CD behaviour.
 - Commit secrets or API keys.
 - Remove or obscure upstream attribution in `README.md` or `GOALS.md`.
-- Publish NuGet packages for `dvmig.XTB` from this fork.
+- Publish NuGet packages for removed upstream components from this fork.
 
 ## Pull request workflow
 
 Follow [plan/PULL_REQUEST_POLICY.md](plan/PULL_REQUEST_POLICY.md) and [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
 
-Before opening a PR (use `dvmig.linux.slnf` on Linux):
+Before opening a PR:
 
 ```bash
 bash scripts/verify-no-em-dash.sh
-dotnet format dvmig.linux.slnf --verify-no-changes
-dotnet build dvmig.linux.slnf -c Release -warnaserror
-dotnet test dvmig.linux.slnf -c Release --no-build
+dotnet format dvmig.sln --verify-no-changes
+dotnet build dvmig.sln -c Release -warnaserror
+dotnet test dvmig.sln -c Release --no-build
 ```
 
 All agent-authored pull requests require human review before merge.

@@ -2,56 +2,57 @@ using dvmig.Core.Interfaces;
 using dvmig.Core.Synchronization;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Metadata;
-using Moq;
+using NSubstitute;
 using static dvmig.Core.Shared.SystemConstants;
 
 namespace dvmig.Tests;
 
 public class CircularDependencyTests
 {
-    private readonly Mock<IDataverseProvider> _sourceMock;
-    private readonly Mock<IDataverseProvider> _targetMock;
-    private readonly Mock<IUserService> _userResolverMock;
-    private readonly Mock<ILogger> _loggerMock;
+    private readonly IDataverseProvider _source;
+    private readonly IDataverseProvider _target;
+    private readonly IUserService _userResolver;
+    private readonly ILogger _logger;
     private readonly SyncEngine _engine;
     private readonly SyncStateService _syncStateService;
 
     public CircularDependencyTests()
     {
-        _sourceMock = new Mock<IDataverseProvider>();
-        _targetMock = new Mock<IDataverseProvider>();
-        _userResolverMock = new Mock<IUserService>();
-        _loggerMock = new Mock<ILogger>();
+        _source = Substitute.For<IDataverseProvider>();
+        _target = Substitute.For<IDataverseProvider>();
+        _userResolver = Substitute.For<IUserService>();
+        _logger = Substitute.For<ILogger>();
 
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              It.IsAny<string>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync((string logicalName, CancellationToken ct) =>
-           new EntityMetadata { LogicalName = logicalName });
+        _target.GetEntityMetadataAsync(
+           Arg.Any<string>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(callInfo =>
+        {
+            var logicalName = callInfo.ArgAt<string>(0);
+            return Task.FromResult<EntityMetadata?>(
+               new EntityMetadata { LogicalName = logicalName }
+            );
+        });
 
         var entityService = new EntityService(
-           _loggerMock.Object,
-           _targetMock.Object
+           _logger,
+           _target
         );
         _syncStateService = new SyncStateService();
 
         _engine = new SyncEngine(
-           _sourceMock.Object,
-           _targetMock.Object,
-           _userResolverMock.Object,
-           _loggerMock.Object,
+           _source,
+           _target,
+           _userResolver,
+           _logger,
            entityService,
            _syncStateService
         );
 
-        _userResolverMock.Setup(
-           m => m.MapUserAsync(
-              It.IsAny<EntityReference>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync((EntityReference r, CancellationToken ct) => r);
+        _userResolver.MapUserAsync(
+           Arg.Any<EntityReference>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(callInfo => callInfo.ArgAt<EntityReference>(0));
     }
 
     [Fact]
@@ -70,85 +71,79 @@ public class CircularDependencyTests
         contact["lastname"] = "Contact C";
         contact["parentcustomerid"] = new EntityReference("account", accountId);
 
-        _sourceMock.Setup(
-           s => s.RetrieveAsync(
-              "contact",
-              contactId,
-              null,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(contact);
-        _sourceMock.Setup(
-           s => s.RetrieveAsync(
-              "account",
-              accountId,
-              null,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(account);
+        _source.RetrieveAsync(
+           "contact",
+           contactId,
+           null,
+           Arg.Any<CancellationToken>()
+        ).Returns(contact);
+        _source.RetrieveAsync(
+           "account",
+           accountId,
+           null,
+           Arg.Any<CancellationToken>()
+        ).Returns(account);
 
         bool accountCreated = false;
         bool contactCreated = false;
         bool accountUpdatedWithContact = false;
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).Returns<Entity, CancellationToken, Guid?>(
-           (e, ct, callerId) =>
-           {
-               if (e.LogicalName == "account")
-               {
-                   if (e.Contains("primarycontactid") && !contactCreated)
-                   {
-                       throw new Exception(
+        _target.CreateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(callInfo =>
+        {
+            var e = callInfo.ArgAt<Entity>(0);
+            if (e.LogicalName == "account")
+            {
+                if (e.Contains("primarycontactid") && !contactCreated)
+                {
+                    throw new InvalidOperationException(
                        $"Entity contact With Id = {contactId} " +
                        $"{ErrorKeywords.DoesNotExist}"
                     );
-                   }
-                   accountCreated = true;
-                   return Task.FromResult(accountId);
-               }
-               if (e.LogicalName == "contact")
-               {
-                   if (e.Contains("parentcustomerid") && !accountCreated)
-                   {
-                       throw new Exception(
+                }
+                accountCreated = true;
+                return Task.FromResult(accountId);
+            }
+            if (e.LogicalName == "contact")
+            {
+                if (e.Contains("parentcustomerid") && !accountCreated)
+                {
+                    throw new InvalidOperationException(
                        $"Entity account With Id = {accountId} " +
                        $"{ErrorKeywords.DoesNotExist}"
                     );
-                   }
-                   contactCreated = true;
-                   return Task.FromResult(contactId);
-               }
-               return Task.FromResult(Guid.NewGuid());
-           }
-        );
+                }
+                contactCreated = true;
+                return Task.FromResult(contactId);
+            }
+            return Task.FromResult(Guid.NewGuid());
+        });
 
-        _targetMock.Setup(
-           t => t.UpdateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).Returns<Entity, CancellationToken, Guid?>(
-           (e, ct, callerId) =>
-           {
-               if (e.LogicalName == "account" && e.Contains("primarycontactid"))
-               {
-                   accountUpdatedWithContact = true;
-               }
-               return Task.CompletedTask;
-           }
-        );
+        _target.UpdateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(callInfo =>
+        {
+            var e = callInfo.ArgAt<Entity>(0);
+            if (e.LogicalName == "account" && e.Contains("primarycontactid"))
+            {
+                accountUpdatedWithContact = true;
+            }
+            return Task.CompletedTask;
+        });
 
         var options = new SyncOptions { StripMissingDependencies = true };
 
         // Act
-        await _engine.SyncRecordAsync(account, options);
+        await _engine.SyncRecordAsync(
+           account,
+           options,
+           TestContext.Current.CancellationToken
+        );
 
         // Assert
         Assert.True(accountCreated, "Account should be created");

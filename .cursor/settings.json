@@ -6,13 +6,22 @@
     "dotnet-agent-skills/dotnet-blazor": {
       "enabled": true
     },
-    "dotnet-agent-skills/dotnet-test": {
+    "dotnet-agent-skills/dotnet-data": {
+      "enabled": true
+    },
+    "dotnet-agent-skills/dotnet-msbuild": {
       "enabled": true
     },
     "dotnet-agent-skills/dotnet-nuget": {
       "enabled": true
     },
-    "dotnet-agent-skills/dotnet-data": {
+    "dotnet-agent-skills/dotnet-test": {
+      "enabled": true
+    },
+    "dotnet-agent-skills/dotnet-test-migration": {
+      "enabled": true
+    },
+    "dotnet-agent-skills/dotnet-upgrade": {
       "enabled": true
     }
   }

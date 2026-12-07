@@ -109,7 +109,7 @@ public sealed class EntityColumn : ProgressColumn
     public override IRenderable Render(
        RenderOptions options,
        ProgressTask task,
-       TimeSpan elapsed
+       TimeSpan deltaTime
     )
     {
         var text = task.Description;
@@ -127,7 +127,7 @@ public sealed class RecordCountColumn : ProgressColumn
     public override IRenderable Render(
        RenderOptions options,
        ProgressTask task,
-       TimeSpan elapsed
+       TimeSpan deltaTime
     )
     {
         var p = (long)task.Value;
@@ -146,7 +146,7 @@ public sealed class SpeedColumn : ProgressColumn
     public override IRenderable Render(
        RenderOptions options,
        ProgressTask task,
-       TimeSpan elapsed
+       TimeSpan deltaTime
     )
     {
         if (MigrationProgressProvider.Providers.TryGetValue(

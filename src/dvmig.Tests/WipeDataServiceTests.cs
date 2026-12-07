@@ -4,21 +4,21 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
-using Moq;
+using NSubstitute;
 
 namespace dvmig.Tests;
 
 public class WipeDataServiceTests
 {
-    private readonly Mock<ILogger> _loggerMock;
-    private readonly Mock<IDataverseProvider> _providerMock;
+    private readonly ILogger _logger;
+    private readonly IDataverseProvider _provider;
     private readonly WipeDataService _service;
 
     public WipeDataServiceTests()
     {
-        _loggerMock = new Mock<ILogger>();
-        _providerMock = new Mock<IDataverseProvider>();
-        _service = new WipeDataService(_loggerMock.Object);
+        _logger = Substitute.For<ILogger>();
+        _provider = Substitute.For<IDataverseProvider>();
+        _service = new WipeDataService(_logger);
     }
 
     [Fact]
@@ -29,40 +29,36 @@ public class WipeDataServiceTests
 
         var metadata = new EntityMetadata();
 
-        _providerMock.Setup(
-           p => p.GetEntityMetadataAsync(
-              entityName,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(metadata);
+        _provider.GetEntityMetadataAsync(
+           entityName,
+           Arg.Any<CancellationToken>()
+        ).Returns(metadata);
 
-        _providerMock.Setup(
-           p => p.RetrieveMultipleAsync(
-              It.IsAny<QueryBase>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection());
+        _provider.RetrieveMultipleAsync(
+           Arg.Any<QueryBase>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(new EntityCollection());
 
-        _providerMock.Setup(
-           p => p.ExecuteAsync(
-              It.IsAny<RetrieveEntityRequest>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(new RetrieveEntityResponse
+        _provider.ExecuteAsync(
+           Arg.Any<RetrieveEntityRequest>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(new RetrieveEntityResponse
         {
             Results = { ["EntityMetadata"] = metadata }
         });
 
-        await _service.WipeEntitiesAsync(_providerMock.Object, entities);
-
-        _loggerMock.Verify(
-           l => l.Information(It.Is<string>(s => s.Contains("Pass 1/2"))),
-           Times.Once
+        await _service.WipeEntitiesAsync(
+           _provider,
+           entities,
+           ct: TestContext.Current.CancellationToken
         );
-        _loggerMock.Verify(
-           l => l.Information(It.Is<string>(s => s.Contains("Pass 2/2"))),
-           Times.Once
+
+        _logger.Received().Information(
+           Arg.Is<string>(s => s.Contains("Pass 1/2"))
+        );
+        _logger.Received().Information(
+           Arg.Is<string>(s => s.Contains("Pass 2/2"))
         );
     }
 
@@ -71,40 +67,35 @@ public class WipeDataServiceTests
     {
         var entityName = "account";
         var entities = new List<string> { entityName };
-        var statusMock = new Mock<IProgress<string>>();
+        var status = Substitute.For<IProgress<string>>();
         var metadata = new EntityMetadata();
 
-        _providerMock.Setup(
-           p => p.ExecuteAsync(
-              It.IsAny<RetrieveEntityRequest>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(new RetrieveEntityResponse
+        _provider.ExecuteAsync(
+           Arg.Any<RetrieveEntityRequest>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(new RetrieveEntityResponse
         {
             Results = { ["EntityMetadata"] = metadata }
         });
 
-        _providerMock.Setup(
-           p => p.RetrieveMultipleAsync(
-              It.IsAny<QueryBase>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection());
+        _provider.RetrieveMultipleAsync(
+           Arg.Any<QueryBase>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(new EntityCollection());
 
         await _service.WipeEntitiesAsync(
-           _providerMock.Object,
+           _provider,
            entities,
-           status: statusMock.Object
+           status: status,
+           ct: TestContext.Current.CancellationToken
         );
 
-        statusMock.Verify(
-           s => s.Report(It.Is<string>(st => st.Contains("Disassociating"))),
-           Times.AtLeastOnce
+        status.Received().Report(
+           Arg.Is<string>(st => st.Contains("Disassociating"))
         );
-        statusMock.Verify(
-           s => s.Report(It.Is<string>(st => st.Contains("Cleaning"))),
-           Times.AtLeastOnce
+        status.Received().Report(
+           Arg.Is<string>(st => st.Contains("Cleaning"))
         );
     }
 }

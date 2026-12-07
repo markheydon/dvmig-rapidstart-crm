@@ -51,8 +51,8 @@ You can also test the connection strings in the app to make sure they work.
    - **Re-sync:** Ignores sync state and forces an update of all records.
 
 **Maintenance (🛠️)**
-   - **Install dvmig Components:** Installs custom entities and plugin.
-   - **Uninstall dvmig Components:** Removes plugin and entities.
+   - **Install dvmig Components:** Installs the `dm_migrationfailure` custom table for sync failure logging.
+   - **Uninstall dvmig Components:** Removes that table and related schema.
    - **View Recorded Migration Failures:** Lists failure logs.
 
 **Data Management (🧪)**

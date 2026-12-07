@@ -4,68 +4,62 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
-using Moq;
+using NSubstitute;
 using static dvmig.Core.Shared.SystemConstants;
 
 namespace dvmig.Tests;
 
 public class SyncEngineTests
 {
-    private readonly Mock<IDataverseProvider> _sourceMock;
-    private readonly Mock<IDataverseProvider> _targetMock;
-    private readonly Mock<IUserService> _userResolverMock;
-    private readonly Mock<ILogger> _loggerMock;
+    private readonly IDataverseProvider _source;
+    private readonly IDataverseProvider _target;
+    private readonly IUserService _userResolver;
+    private readonly ILogger _logger;
     private readonly SyncEngine _engine;
 
     public SyncEngineTests()
     {
-        _sourceMock = new Mock<IDataverseProvider>();
-        _targetMock = new Mock<IDataverseProvider>();
-        _userResolverMock = new Mock<IUserService>();
-        _loggerMock = new Mock<ILogger>();
+        _source = Substitute.For<IDataverseProvider>();
+        _target = Substitute.For<IDataverseProvider>();
+        _userResolver = Substitute.For<IUserService>();
+        _logger = Substitute.For<ILogger>();
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.IsAny<QueryExpression>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection());
+        _target.RetrieveMultipleAsync(
+           Arg.Any<QueryExpression>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(new EntityCollection());
 
         var defaultMetadata = new EntityMetadata();
 
         typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
            defaultMetadata,
-           new AttributeMetadata[0]
+           Array.Empty<AttributeMetadata>()
         );
 
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              It.IsAny<string>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(defaultMetadata);
+        _target.GetEntityMetadataAsync(
+           Arg.Any<string>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(defaultMetadata);
 
         var entityService = new EntityService(
-           _loggerMock.Object,
-           _targetMock.Object
+           _logger,
+           _target
         );
         var syncStateService = new SyncStateService();
 
         _engine = new SyncEngine(
-           _sourceMock.Object,
-           _targetMock.Object,
-           _userResolverMock.Object,
-           _loggerMock.Object,
+           _source,
+           _target,
+           _userResolver,
+           _logger,
            entityService,
            syncStateService
         );
 
-        _userResolverMock.Setup(
-           m => m.MapUserAsync(
-              It.IsAny<EntityReference>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync((EntityReference r, CancellationToken ct) => r);
+        _userResolver.MapUserAsync(
+           Arg.Any<EntityReference>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(callInfo => callInfo.ArgAt<EntityReference>(0));
     }
 
     [Fact]
@@ -83,37 +77,35 @@ public class SyncEngineTests
 
         int callCount = 0;
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       DataverseEntities.Account.Name
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).Returns<Entity, CancellationToken, Guid?>(
-           (e, ct, callerId) =>
-           {
-               callCount++;
+        _target.CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    DataverseEntities.Account.Name
+           ),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(callInfo =>
+        {
+            callCount++;
 
-               if (e.Attributes.Contains("readonlyfield"))
-               {
-                   throw new Exception(
+            var e = callInfo.ArgAt<Entity>(0);
+            if (e.Attributes.Contains("readonlyfield"))
+            {
+                throw new InvalidOperationException(
                    "The property 'readonlyfield' cannot be modified."
                 );
-               }
+            }
 
-               return Task.FromResult(accountId);
-           }
-        );
+            return Task.FromResult(accountId);
+        });
 
         var options = new SyncOptions();
 
         var (result, _) = await _engine.SyncRecordAsync(
            account,
-           options
+           options,
+           TestContext.Current.CancellationToken
         );
 
         Assert.True(result);
@@ -146,74 +138,64 @@ public class SyncEngineTests
 
         int contactCreateCalls = 0;
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       DataverseEntities.Contact.Name
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).Returns<Entity, CancellationToken, Guid?>(
-           (e, ct, callerId) =>
-           {
-               contactCreateCalls++;
+        _target.CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    DataverseEntities.Contact.Name
+           ),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(callInfo =>
+        {
+            contactCreateCalls++;
 
-               if (contactCreateCalls == 1)
-               {
-                   throw new Exception(
+            if (contactCreateCalls == 1)
+            {
+                throw new InvalidOperationException(
                    "account with Id=" + accountId + " does not exist"
                 );
-               }
+            }
 
-               return Task.FromResult(contactId);
-           }
-        );
+            return Task.FromResult(contactId);
+        });
 
-        _sourceMock.Setup(
-           s => s.RetrieveAsync(
-              DataverseEntities.Account.Name,
-              accountId,
-              It.IsAny<string[]>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(account);
+        _source.RetrieveAsync(
+           DataverseEntities.Account.Name,
+           accountId,
+           Arg.Any<string[]>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(account);
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       DataverseEntities.Account.Name
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(accountId);
+        _target.CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    DataverseEntities.Account.Name
+           ),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(accountId);
 
         var options = new SyncOptions();
 
         var (result, _) = await _engine.SyncRecordAsync(
            contact,
-           options
+           options,
+           TestContext.Current.CancellationToken
         );
 
         Assert.True(result);
         Assert.Equal(2, contactCreateCalls);
 
-        _targetMock.Verify(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       DataverseEntities.Account.Name
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
+        await _target.Received().CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    DataverseEntities.Account.Name
            ),
-           Times.Once
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         );
     }
 
@@ -245,37 +227,31 @@ public class SyncEngineTests
            .GetProperty(nameof(metadata.IsIntersect))
            ?.SetValue(metadata, true);
 
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              relName,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(metadata);
+        _target.GetEntityMetadataAsync(
+           relName,
+           Arg.Any<CancellationToken>()
+        ).Returns(metadata);
 
-        _targetMock.Setup(
-           t => t.ExecuteAsync(
-              It.IsAny<AssociateRequest>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(new AssociateResponse());
+        _target.ExecuteAsync(
+           Arg.Any<AssociateRequest>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(new AssociateResponse());
 
         var options = new SyncOptions();
 
         var (result, _) = await _engine.SyncRecordAsync(
            intersectEntity,
-           options
+           options,
+           TestContext.Current.CancellationToken
         );
 
         Assert.True(result);
 
-        _targetMock.Verify(
-           t => t.ExecuteAsync(
-              It.IsAny<AssociateRequest>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           ),
-           Times.Once
+        await _target.Received().ExecuteAsync(
+           Arg.Any<AssociateRequest>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         );
     }
 
@@ -302,79 +278,34 @@ public class SyncEngineTests
 
         account[DataverseAttributes.OwnerId] = sourceUserRef;
 
-        _userResolverMock.Setup(
-           m => m.MapUserAsync(
-              sourceUserRef,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(targetUserRef);
+        _userResolver.MapUserAsync(
+           sourceUserRef,
+           Arg.Any<CancellationToken>()
+        ).Returns(targetUserRef);
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(account.Id);
+        _target.CreateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(account.Id);
 
         var options = new SyncOptions();
 
-        await _engine.SyncRecordAsync(account, options);
-
-        _targetMock.Verify(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    ((EntityReference)
-                       e[DataverseAttributes.OwnerId]).Id ==
-                       targetUserId
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           ),
-           Times.Once
-        );
-    }
-
-    [Fact]
-    public async Task PreserveAuditData_WhenOptionIsEnabled()
-    {
-        var account = new Entity(
-           DataverseEntities.Account.Name,
-           Guid.NewGuid()
+        await _engine.SyncRecordAsync(
+           account,
+           options,
+           TestContext.Current.CancellationToken
         );
 
-        account[DataverseAttributes.Name] = "Audit Test";
-
-        account[DataverseAttributes.CreatedOn] =
-           DateTime.UtcNow;
-
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(account.Id);
-
-        var options = new SyncOptions
-        {
-            PreserveAuditData = true
-        };
-
-        await _engine.SyncRecordAsync(account, options);
-
-        _targetMock.Verify(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       SourceData.EntityLogicalName
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
+        await _target.Received().CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 ((EntityReference)
+                    e[DataverseAttributes.OwnerId]).Id ==
+                    targetUserId
            ),
-           Times.AtLeastOnce
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         );
     }
 
@@ -394,54 +325,48 @@ public class SyncEngineTests
 
         int createCalls = 0;
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).Returns<Entity, CancellationToken, Guid?>(
-           (e, ct, callerId) =>
-           {
-               createCalls++;
+        _target.CreateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(callInfo =>
+        {
+            createCalls++;
 
-               throw new Exception(
-               $"A record with this ID " +
-               $"{ErrorKeywords.AlreadyExists}."
+            return Task.FromException<Guid>(
+               new InvalidOperationException(
+                  $"A record with this ID " +
+                  $"{ErrorKeywords.AlreadyExists}."
+               )
             );
-           }
-        );
+        });
 
-        _targetMock.Setup(
-           t => t.UpdateAsync(
-              It.Is<Entity>(e => e.Id == accountId),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
+        _target.UpdateAsync(
+           Arg.Is<Entity>(e => e.Id == accountId),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         ).Returns(Task.CompletedTask);
 
         var options = new SyncOptions();
 
         var (result, _) = await _engine.SyncRecordAsync(
            account,
-           options
+           options,
+           TestContext.Current.CancellationToken
         );
 
         Assert.True(result);
         Assert.Equal(1, createCalls);
 
-        _targetMock.Verify(
-           t => t.UpdateAsync(
-              It.Is<Entity>(
-                 e =>
-                    (string)
-                       e[DataverseAttributes.Telephone1] ==
-                          "12345"
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
+        await _target.Received().UpdateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 (string)
+                    e[DataverseAttributes.Telephone1] ==
+                       "12345"
            ),
-           Times.Once
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         );
     }
 
@@ -463,36 +388,34 @@ public class SyncEngineTests
             LogicalName = DataverseEntities.Account.Name
         };
 
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              DataverseEntities.Account.Name,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(metadata);
+        _target.GetEntityMetadataAsync(
+           DataverseEntities.Account.Name,
+           Arg.Any<CancellationToken>()
+        ).Returns(metadata);
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       DataverseEntities.Account.Name
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
+        _target.CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    DataverseEntities.Account.Name
+           ),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns<Task<Guid>>(_ =>
+           Task.FromException<Guid>(
+              new InvalidOperationException("Create failed")
            )
-        ).ThrowsAsync(new Exception("Create failed"));
+        );
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       MigrationFailure.EntityLogicalName
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(Guid.NewGuid());
+        _target.CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    MigrationFailure.EntityLogicalName
+           ),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(Guid.NewGuid());
 
         var options = new SyncOptions();
 
@@ -500,20 +423,17 @@ public class SyncEngineTests
            account,
            options,
            null,
-           CancellationToken.None
+           TestContext.Current.CancellationToken
         );
 
-        _targetMock.Verify(
-           t => t.CreateAsync(
-              It.Is<Entity>(
-                 e =>
-                    e.LogicalName ==
-                       MigrationFailure.EntityLogicalName
-              ),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
+        await _target.Received().CreateAsync(
+           Arg.Is<Entity>(
+              e =>
+                 e.LogicalName ==
+                    MigrationFailure.EntityLogicalName
            ),
-           Times.Once
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
         );
     }
 }

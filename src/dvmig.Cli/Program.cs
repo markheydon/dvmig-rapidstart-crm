@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace dvmig.Cli;
 
-class Program
+sealed class Program
 {
     private static IServiceProvider? _serviceProvider;
     private static CancellationTokenSource? _currentActionCts;

@@ -4,7 +4,7 @@ using dvmig.Core.Synchronization;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
-using Moq;
+using NSubstitute;
 
 namespace dvmig.Tests;
 
@@ -26,11 +26,12 @@ public class EntityServiceTests
            CreateMetadata("custom_project", isCustomEntity: true)
         );
 
-        var service = new EntityService(Mock.Of<ILogger>());
+        var service = new EntityService(Substitute.For<ILogger>());
 
         var entities = await service.GetMigrationEntitiesAsync(
-           provider.Object,
-           includeHidden: false
+           provider,
+           includeHidden: false,
+           TestContext.Current.CancellationToken
         );
 
         Assert.Equal(
@@ -44,20 +45,17 @@ public class EntityServiceTests
     {
         var provider = CreateProvider(
            CreateMetadata(
-              SystemConstants.SourceData.EntityLogicalName,
-              isCustomEntity: true
-           ),
-           CreateMetadata(
               SystemConstants.MigrationFailure.EntityLogicalName,
               isCustomEntity: true
            )
         );
 
-        var service = new EntityService(Mock.Of<ILogger>());
+        var service = new EntityService(Substitute.For<ILogger>());
 
         var entities = await service.GetMigrationEntitiesAsync(
-           provider.Object,
-           includeHidden: false
+           provider,
+           includeHidden: false,
+           TestContext.Current.CancellationToken
         );
 
         Assert.Empty(entities);
@@ -69,24 +67,20 @@ public class EntityServiceTests
         var provider = CreateProvider(
            CreateMetadata("account", isImportable: false),
            CreateMetadata("opportunity", isValidForAdvancedFind: false),
-           CreateMetadata("msdyn_project", isLogicalEntity: true),
-           CreateMetadata(
-              SystemConstants.SourceData.EntityLogicalName,
-              isCustomEntity: true
-           )
+           CreateMetadata("msdyn_project", isLogicalEntity: true)
         );
 
-        var service = new EntityService(Mock.Of<ILogger>());
+        var service = new EntityService(Substitute.For<ILogger>());
 
         var entities = await service.GetMigrationEntitiesAsync(
-           provider.Object,
-           includeHidden: true
+           provider,
+           includeHidden: true,
+           TestContext.Current.CancellationToken
         );
 
         Assert.Equal(
            [
               "account",
-           "dm_sourcedata",
            "msdyn_project",
            "opportunity"
            ],
@@ -94,21 +88,21 @@ public class EntityServiceTests
         );
     }
 
-    private static Mock<IDataverseProvider> CreateProvider(
+    private static IDataverseProvider CreateProvider(
        params EntityMetadata[] metadata
     )
     {
         var response = new RetrieveAllEntitiesResponse();
         response.Results["EntityMetadata"] = metadata;
 
-        var provider = new Mock<IDataverseProvider>();
+        var provider = Substitute.For<IDataverseProvider>();
         provider
-           .Setup(p => p.ExecuteAsync(
-              It.IsAny<OrganizationRequest>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           ))
-           .ReturnsAsync(response);
+           .ExecuteAsync(
+              Arg.Any<OrganizationRequest>(),
+              Arg.Any<CancellationToken>(),
+              Arg.Any<Guid?>()
+           )
+           .Returns(response);
 
         return provider;
     }

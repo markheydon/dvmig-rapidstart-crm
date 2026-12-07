@@ -69,6 +69,14 @@ indent_size = 2
 [*.md]
 trim_trailing_whitespace = false
 
+# Upstream public API: Shared namespace, ILogger.Error, IDataverseProvider CancellationToken placement
+[src/**/*.cs]
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1068.severity = none
+
 # Test projects: allow underscore-separated method names (e.g. Method_State_Expected)
+[src/dvmig.Tests/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none
+
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none

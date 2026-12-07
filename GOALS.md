@@ -62,3 +62,4 @@ Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynami
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-07 | Initial goals from csharp-oss-template | New derivative repository |
+| 2026-12-07 | G2 .NET 10 CLI-only upgrade | See ADR-0001 |

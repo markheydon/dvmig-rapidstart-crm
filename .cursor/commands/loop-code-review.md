@@ -10,9 +10,9 @@ Repeat this cycle until the review is clear of actionable findings:
 
    ```bash
    bash scripts/verify-no-em-dash.sh
-   dotnet format dvmig.linux.slnf --verify-no-changes
-   dotnet build dvmig.linux.slnf -c Release -warnaserror
-   dotnet test dvmig.linux.slnf -c Release --no-build
+   dotnet format dvmig.sln --verify-no-changes
+   dotnet build dvmig.sln -c Release -warnaserror
+   dotnet test dvmig.sln -c Release --no-build
    ```
 
    Fix any failures before the next loop.

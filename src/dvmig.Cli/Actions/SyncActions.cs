@@ -1,3 +1,4 @@
+using System.Globalization;
 using dvmig.Cli.Providers;
 using dvmig.Core.Interfaces;
 using dvmig.Core.Providers;
@@ -236,7 +237,7 @@ public class SyncActions(
             }
 
             entityTable.AddRow(
-               (i + 1).ToString(),
+               (i + 1).ToString(CultureInfo.InvariantCulture),
                $"{UiMarkup.Yellow}{label}[/]"
             );
         }
@@ -349,7 +350,11 @@ public class SyncActions(
                       {
                           var logicalName = rawLogicalName.ToLowerInvariant();
 
-                          var displayName = char.ToUpper(logicalName[0]) +
+                          var displayName =
+                         char.ToUpper(
+                            logicalName[0],
+                            CultureInfo.InvariantCulture
+                         ) +
                          logicalName.Substring(1);
 
                           var query = (customQuery != null &&
@@ -441,8 +446,14 @@ public class SyncActions(
                                   ErrorKeywords.TooManyRequests,
                                   StringComparison.OrdinalIgnoreCase
                                ) ||
-                               msg.StartsWith(UiMarkup.Yellow) ||
-                               msg.StartsWith(UiMarkup.Red);
+                               msg.StartsWith(
+                                  UiMarkup.Yellow,
+                                  StringComparison.Ordinal
+                               ) ||
+                               msg.StartsWith(
+                                  UiMarkup.Red,
+                                  StringComparison.Ordinal
+                               );
 
                                 if (isCritical)
                                     AnsiConsole.MarkupLine(msg);

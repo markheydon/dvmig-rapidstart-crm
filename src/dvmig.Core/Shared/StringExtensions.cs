@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace dvmig.Core.Shared;
 
 /// <summary>
@@ -20,7 +22,7 @@ public static class StringExtensions
 
         try
         {
-            return string.Format(translated, args);
+            return string.Format(CultureInfo.CurrentCulture, translated, args);
         }
         catch
         {

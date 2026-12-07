@@ -16,7 +16,7 @@ public class SyncOptions
     /// Gets or sets a value indicating whether to automatically strip
     /// unresolvable lookups and retry the sync.
     /// </summary>
-    public bool StripMissingDependencies { get; set; } = false;
+    public bool StripMissingDependencies { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether to automatically create
@@ -34,7 +34,7 @@ public class SyncOptions
     /// Gets or sets a value indicating whether to force a re-sync of
     /// all records, bypassing the local state check.
     /// </summary>
-    public bool ForceResync { get; set; } = false;
+    public bool ForceResync { get; set; }
 
     /// <summary>
     /// Creates a copy of the current options with ForceResync set to true.
