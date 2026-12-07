@@ -12,7 +12,7 @@ updates:
     assignees:
       - markheydon
     labels:
-      - dependencies
+      - type/chore
     ignore:
       - dependency-name: "Microsoft.Extensions.*"
         update-types:
@@ -59,7 +59,7 @@ updates:
     assignees:
       - markheydon
     labels:
-      - dependencies
+      - type/chore
     groups:
       github-actions:
         patterns:
@@ -80,7 +80,7 @@ updates:
     assignees:
       - markheydon
     labels:
-      - dependencies
+      - type/chore
     groups:
       devcontainers:
         patterns:
