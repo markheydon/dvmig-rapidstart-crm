@@ -1,0 +1,64 @@
+# Goals
+
+**Project:** dvmig RapidStart CRM (`markheydon/dvmig-rapidstart-crm`)
+**Maintainer:** Mark Heydon
+**Original author (engine):** Daniel Solin ([danielsolin/dvmig](https://github.com/danielsolin/dvmig))
+**Last updated:** 2026-12-07
+
+---
+
+## Provenance (read this first)
+
+**Daniel Solin created Dataverse Migrator (dvmig).** This repository is a **derivative** maintained for a single programme. It must always be obvious in README, issues, and releases that:
+
+- The core migration tool is Daniel's work, under MIT, at [github.com/danielsolin/dvmig](https://github.com/danielsolin/dvmig).
+- Mark Heydon maintains this RapidStart CRM variant and did **not** claim authorship of the original engine.
+- This repo is **not** a replacement for upstream and does not publish the official `dvmig.XTB` NuGet package.
+
+---
+
+## Why this exists
+
+Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynamics 365 Sales and Customer Service** environment using dvmig's audit-preserving sync model, with changes and configuration specific to that programme.
+
+---
+
+## Goals for v1.0
+
+- **G1:** Stand up this public OSS repo with clear upstream attribution and programme scope.
+- **G2:** Upgrade the codebase to **.NET 10**, removing `net48`, the XrmToolBox plugin, and Windows-centric publish flows where they are no longer needed.
+- **G3:** Adapt dvmig configuration and behaviour for RapidStart CRM to D365 Sales and Customer Service migration (entities, mappings, runbooks).
+
+---
+
+## Success looks like
+
+- Operators can run a documented, repeatable migration for the RapidStart programme using this repo.
+- CI on Ubuntu builds and tests the supported surface without Windows runners.
+- Upstream and derivative roles stay distinct in documentation and release artefacts.
+
+---
+
+## Kill criteria
+
+- Upstream dvmig absorbs the programme requirements with maintained support, making this derivative redundant.
+- The programme ends without a need to preserve this fork.
+
+---
+
+## What this is NOT for
+
+(See also: [SCOPE.md](SCOPE.md))
+
+- Claiming credit for Daniel Solin's dvmig.
+- Replacing [danielsolin/dvmig](https://github.com/danielsolin/dvmig) as the general-purpose migrator.
+- Publishing `dvmig.XTB` to NuGet.org under this fork.
+- A generic "any Dataverse migration" product without RapidStart/programme context.
+
+---
+
+## Revision history
+
+| Date | Change | Reason |
+| --- | --- | --- |
+| 2026-12-07 | Initial goals from csharp-oss-template | New derivative repository |

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>dvmig.XTB</AssemblyName>
+    <RootNamespace>dvmig.XTB</RootNamespace>
+    <Company>Daniel Solin</Company>
+    <ApplicationIcon>..\..\assets\img\dvmig-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="DevHost\**\*.cs" />
+    <None Include="DevHost\**\*" />
+    <EmbeddedResource Include="..\..\assets\img\dvmig-icon.ico" Link="Resources\dvmig-icon.ico" LogicalName="dvmig.XTB.Resources.dvmig-icon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.9.64" />
+    <PackageReference Include="XrmToolBoxPackage" Version="1.2025.10.74" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\dvmig.Core\dvmig.Core.csproj" />
+    <ProjectReference Include="..\dvmig.Plugins\dvmig.Plugins.csproj" />
+  </ItemGroup>
+
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <RemoveDir Directories="$(TargetDir)Plugins" Condition="Exists('$(TargetDir)Plugins')" />
+    <MakeDir Directories="$(TargetDir)Plugins" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TargetDir)Plugins" />
+  </Target>
+
+  <Target Name="PrepareXtbDevHost" AfterTargets="PostBuild" Condition="Exists('$(TargetDir)XrmToolBox.exe') And '$(OS)' == 'Windows_NT' And '$(Configuration)' == 'Debug' And '$(CI)' != 'true' And '$(GITHUB_ACTIONS)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\DevHost\Prepare-XtbDevHost.ps1&quot; -HostDirectory &quot;$(TargetDir)&quot;" />
+  </Target>
+
+</Project>

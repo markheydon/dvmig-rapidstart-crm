@@ -1,0 +1,23 @@
+---
+description: C# unit test conventions and skill routing for tests/
+globs: "tests/**/*.cs"
+alwaysApply: false
+---
+
+# Testing Conventions
+
+Follow the **Testing** section in `CONVENTIONS.md`. Repository assert, mock, and naming rules override portable **dotnet-test** skill defaults.
+
+- xUnit v3 only; built-in `Assert` methods only.
+- NSubstitute for mocks when needed; prefer `QueuedHttpMessageHandler` and JSON fixtures for HTTP/SDK tests.
+- Do not add FluentAssertions, AwesomeAssertions, Shouldly, Moq, NUnit, or MSTest.
+- Do not use the `writing-mstest-tests` plugin skill (MSTest is not used here).
+
+## Skills
+
+| When | Skill |
+| --- | --- |
+| Before running tests or quoting a `dotnet test` command | `run-tests` (`dotnet-test` plugin) |
+| Uncertain test platform or MTP/VSTest mode | `platform-detection` (`dotnet-test` plugin) |
+| Write, repair, or strengthen tests | `code-testing` (`dotnet-test` plugin) bound to xUnit v3, built-in `Assert`, and NSubstitute above |
+| After a meaningful production change, check coverage gaps | `test-gap-analysis` (`dotnet-test` plugin) |

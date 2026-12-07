@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "dvmig.sln",
+    "projects": [
+      "src\\dvmig.Core\\dvmig.Core.csproj",
+      "src\\dvmig.Plugins\\dvmig.Plugins.csproj",
+      "src\\dvmig.Cli\\dvmig.Cli.csproj",
+      "src\\dvmig.Tests\\dvmig.Tests.csproj"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package>
+  <metadata>
+    <id>dvmig.XTB</id>
+    <version>$version$</version>
+    <title>Dataverse Migrator (dvmig)</title>
+    <authors>Daniel Solin</authors>
+    <owners>Daniel Solin</owners>
+    <license type="file">LICENSE.txt</license>
+    <projectUrl>https://github.com/danielsolin/dvmig</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/danielsolin/dvmig/main/assets/img/dvmig-icon-nuget.png?v=20260526-2</iconUrl>
+    <readme>README.md</readme>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Synchronize records between environments while preserving audit fields and entity relations. More info: https://github.com/danielsolin/dvmig/</description>
+    <summary>Synchronize records between environments while preserving audit fields and entity relations. More info: https://github.com/danielsolin/dvmig/</summary>
+    <releaseNotes>See https://github.com/danielsolin/dvmig/ for more information.</releaseNotes>
+    <copyright>Copyright Daniel Solin</copyright>
+    <tags>XrmToolBox Plugins Dataverse Migrator dvmig</tags>
+    <dependencies>
+      <group targetFramework=".NETFramework4.8">
+        <dependency id="XrmToolBoxPackage" version="1.2025.10.74" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="LICENSE.txt" target="" />
+    <file src="README.md" target="" />
+    <file src="Plugins\**\*" target="lib\net48\Plugins" />
+  </files>
+</package>

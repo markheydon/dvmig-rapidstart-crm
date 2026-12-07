@@ -1,0 +1,7 @@
+# Security
+
+Report vulnerabilities for **this derivative** via [GitHub Security Advisories](https://github.com/markheydon/dvmig-rapidstart-crm/security/advisories) or a private issue request to the maintainer.
+
+For issues in the **original dvmig engine**, consider reporting to [danielsolin/dvmig](https://github.com/danielsolin/dvmig) as well.
+
+Do not commit secrets, connection strings, client secrets, or tenant identifiers. Use local configuration excluded from git.

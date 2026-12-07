@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support Policy
+    url: https://github.com/markheydon/dvmig-rapidstart-crm/blob/main/SUPPORT.md
+    about: Read support routing and expectations before opening an issue.
+  - name: Upstream dvmig (Daniel Solin)
+    url: https://github.com/danielsolin/dvmig/issues
+    about: General dvmig bugs or features may belong on the original repository.
+  - name: Usage Questions and Support
+    url: https://github.com/markheydon/dvmig-rapidstart-crm/discussions
+    about: Ask setup and usage questions, or start a discussion before opening a new issue.
+  - name: Security Vulnerability Reporting
+    url: https://github.com/markheydon/dvmig-rapidstart-crm/security/policy
+    about: Report vulnerabilities privately and review the disclosure policy.
