@@ -355,7 +355,7 @@ public class SyncEngine : ISyncEngine
            ct
         );
 
-        return meta != null;
+        return Provisioning.MigrationFailureSchema.IsReady(meta);
     }
 
     /// <inheritdoc />

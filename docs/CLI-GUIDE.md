@@ -65,7 +65,7 @@ Menu labels match the terminal UI in `dvmig.Cli`.
 ### Maintenance (target environment)
 
 - **Install DVMig Components:** Provisions the `dm_migrationfailure` table for sync failure logging on the target.
-- **Uninstall DVMig Components:** Removes `dm_migrationfailure` and related schema on the target. Does not remove legacy upstream artefacts (for example `dm_sourcedata` or registered plug-ins).
+- **Uninstall DVMig Components:** Removes `dm_migrationfailure` and related schema on the target. Does not remove legacy upstream artefacts (for example `dm_sourcedata` or registered plug-ins). If uninstall fails because rows remain, clear recorded failures first (for example via **View Recorded Migration Failures**).
 - **View Recorded Migration Failures:** Lists logged failures.
 
 ### Data Management
