@@ -20,8 +20,9 @@ public interface IEnvironmentService
     );
 
     /// <summary>
-    /// Installs all required dvmig components on the target 
-    /// environment.
+    /// Creates and publishes CLI-managed components on the target
+    /// (currently the <c>dm_migrationfailure</c> table only; legacy
+    /// upstream tables and plug-ins are not deployed).
     /// </summary>
     /// <param name="target">The target Dataverse provider.</param>
     /// <param name="ct">A cancellation token.</param>
@@ -31,7 +32,9 @@ public interface IEnvironmentService
     );
 
     /// <summary>
-    /// Uninstalls all dvmig components from the target environment.
+    /// Removes CLI-managed components from the target (currently the
+    /// <c>dm_migrationfailure</c> table only; legacy upstream tables and
+    /// plug-ins are not removed).
     /// </summary>
     /// <param name="target">The target Dataverse provider.</param>
     /// <param name="ct">A cancellation token.</param>

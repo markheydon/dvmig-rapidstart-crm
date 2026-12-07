@@ -1,6 +1,7 @@
 #pragma warning disable IDE0005 // Using directive is unnecessary.
 using System;
 #pragma warning restore IDE0005 // Using directive is unnecessary.
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Serilog;
 using SerilogLogger = Serilog.ILogger;
@@ -35,11 +36,12 @@ public class Logger : Interfaces.ILogger
 
         _serilog = new LoggerConfiguration()
            .MinimumLevel.Debug()
-           .WriteTo.Debug()
+           .WriteTo.Debug(formatProvider: CultureInfo.InvariantCulture)
            .WriteTo.File(
               logPath,
               rollingInterval: RollingInterval.Day,
               flushToDiskInterval: TimeSpan.FromSeconds(1),
+              formatProvider: CultureInfo.InvariantCulture,
               outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} " +
                  "[{Level:u3}] {Message:lj}{NewLine}{Exception}"
            )
@@ -168,7 +170,11 @@ public class Logger : Interfaces.ILogger
                m => $"{{{index++}}}"
             );
 
-            var formatted = string.Format(formattedTemplate, propertyValues);
+            var formatted = string.Format(
+               CultureInfo.InvariantCulture,
+               formattedTemplate,
+               propertyValues
+            );
 
             _progress.Report(formatted);
         }

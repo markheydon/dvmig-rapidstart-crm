@@ -60,8 +60,8 @@ public static class CliUI
                var progress = new Progress<string>(msg =>
             {
                 var isPersistent = lineByLine ||
-                msg.StartsWith(UiMarkup.Yellow) ||
-                msg.StartsWith(UiMarkup.Red);
+                msg.StartsWith(UiMarkup.Yellow, StringComparison.Ordinal) ||
+                msg.StartsWith(UiMarkup.Red, StringComparison.Ordinal);
 
                 if (isPersistent)
                     AnsiConsole.MarkupLine(
@@ -322,11 +322,6 @@ public static class CliUI
                  $"{"Generate Sample Data".t()} " +
                  $"{UiMarkup.Grey}({"Source".t()})[/]",
                  dataManagementActions.HandleSeedingAsync
-              ),
-              new(
-                 $"{"Wipe Data on Source".t()} " +
-                 $"{UiMarkup.Grey}({"Caution!".t()})[/]",
-                 dataManagementActions.HandleSourceDataCleanupAsync
               ),
               new(
                  $"{"Wipe Data on Target".t()} " +

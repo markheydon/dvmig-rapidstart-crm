@@ -4,7 +4,7 @@
 
 ## Credit where it belongs
 
-The migration engine is [**dvmig**](https://github.com/danielsolin/dvmig) by [**Daniel Solin**](https://github.com/danielsolin). Daniel authored the core design, `dvmig.Core`, plugins, CLI, and XrmToolBox plugin. **Mark Heydon did not create dvmig**; this repository applies Daniel's MIT-licensed work to a specific customer programme and will add RapidStart-focused configuration and behaviour over time.
+The migration engine is [**dvmig**](https://github.com/danielsolin/dvmig) by [**Daniel Solin**](https://github.com/danielsolin/dvmig). Daniel authored the core design and original `dvmig.Core`, plugins, CLI, and XrmToolBox plugin. **Mark Heydon did not create dvmig**; this repository applies Daniel's MIT-licensed work to a specific customer programme and adds RapidStart-focused configuration and behaviour over time.
 
 | Repository | Role |
 | --- | --- |
@@ -17,34 +17,30 @@ See [GOALS.md](GOALS.md) for programme intent and boundaries.
 
 ## What ships here
 
-Same major components as upstream (until the planned .NET 10 upgrade removes Windows-only pieces):
+- **`dvmig.Core`**: migration and sync logic (**.NET 10**).
+- **`dvmig.Cli`**: terminal UI (**.NET 10**).
+- **`dvmig.Tests`**: unit tests (xUnit v3 / NSubstitute).
 
-- **`dvmig.Core`**: migration and sync logic (.NET Standard 2.0 / `net48` on Windows).
-- **`dvmig.Cli`**: terminal UI (.NET 9 today; .NET 10 planned).
-- **`dvmig.XTB`**: XrmToolBox plugin (`net48`, scheduled for removal in the .NET 10 upgrade).
-- **`dvmig.Plugins`**: Dataverse plugin for audit field preservation.
-- **`dvmig.Tests`**: unit tests (xUnit v2 / Moq today).
+This fork does **not** ship the XrmToolBox plugin or the Dataverse audit-preservation plug-in. Target created-on and modified-on reflect Dataverse defaults after sync.
 
-Guides from upstream:
+Documentation:
 
+- [Documentation index](docs/README.md)
 - [CLI guide](docs/CLI-GUIDE.md)
-- [XrmToolBox guide](docs/XTB-GUIDE.md)
+- [Migration runbook](docs/MIGRATION-RUNBOOK.md)
 
 ## Quick start
 
-Requires the .NET SDK versions pinned in [global.json](global.json). In the [Dev Container](.devcontainer/devcontainer.json) or a local SDK install:
+Requires the .NET SDK pinned in [global.json](global.json). In the [Dev Container](.devcontainer/devcontainer.json) or a local SDK install:
+
+**Contributors** (build and test):
 
 ```bash
-dotnet build dvmig.sln -c Release
-dotnet test dvmig.sln -c Release --no-build
+dotnet build dvmig.slnx -c Release -warnaserror
+dotnet test dvmig.slnx -c Release --no-build
 ```
 
-On Linux and in CI, use the solution filter [dvmig.linux.slnf](dvmig.linux.slnf) (excludes `dvmig.XTB` and `net48` builds). That exception goes away when the .NET 10 upgrade removes Windows-only targets.
-
-```bash
-dotnet build dvmig.linux.slnf -c Release -warnaserror
-dotnet test dvmig.linux.slnf -c Release --no-build
-```
+**Operators** (run the migration CLI after build): see the [CLI guide](docs/CLI-GUIDE.md#build-and-run).
 
 ## Architecture
 

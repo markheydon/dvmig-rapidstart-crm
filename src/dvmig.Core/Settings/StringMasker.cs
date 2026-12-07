@@ -9,6 +9,8 @@ namespace dvmig.Core.Settings;
 /// </summary>
 public static class StringMasker
 {
+    private static readonly char[] ConnectionStringSeparators = [';'];
+    private static readonly char[] KeyValueSeparators = ['='];
     /// <summary>
     /// Masks sensitive information (passwords, secrets) in a Dataverse 
     /// connection string for secure display.
@@ -23,7 +25,7 @@ public static class StringMasker
             return string.Empty;
 
         var parts = connectionString.Split(
-           new[] { ';' },
+           ConnectionStringSeparators,
            StringSplitOptions.RemoveEmptyEntries
         );
 
@@ -31,7 +33,7 @@ public static class StringMasker
 
         foreach (var part in parts)
         {
-            var kv = part.Split(new[] { '=' }, 2);
+            var kv = part.Split(KeyValueSeparators, 2);
 
             if (kv.Length != 2)
             {
@@ -66,7 +68,7 @@ public static class StringMasker
         // Check if it's already a raw URL
         if ((connectionString.StartsWith(Connection.Https, comp) ||
              connectionString.StartsWith(Connection.Http, comp)) &&
-            !connectionString.Contains(";"))
+            !connectionString.Contains(';'))
         {
             var url = connectionString;
 
@@ -79,13 +81,13 @@ public static class StringMasker
         }
 
         var parts = connectionString.Split(
-           new[] { ';' },
+           ConnectionStringSeparators,
            StringSplitOptions.RemoveEmptyEntries
         );
 
         foreach (var part in parts)
         {
-            var kv = part.Split(new[] { '=' }, 2);
+            var kv = part.Split(KeyValueSeparators, 2);
 
             if (kv.Length != 2)
                 continue;
@@ -109,7 +111,7 @@ public static class StringMasker
         }
 
         return connectionString.Length > 40
-           ? connectionString.Substring(0, 37) + "..."
+           ? string.Concat(connectionString.AsSpan(0, 37), "...")
            : connectionString;
     }
 
@@ -118,9 +120,9 @@ public static class StringMasker
         var comp = StringComparison.OrdinalIgnoreCase;
 
         return
-           key.IndexOf(MaskingKeywords.Password, comp) >= 0 ||
-           key.IndexOf(MaskingKeywords.Secret, comp) >= 0 ||
-           key.IndexOf(MaskingKeywords.Token, comp) >= 0 ||
-           key.IndexOf(MaskingKeywords.Thumbprint, comp) >= 0;
+           key.Contains(MaskingKeywords.Password, comp) ||
+           key.Contains(MaskingKeywords.Secret, comp) ||
+           key.Contains(MaskingKeywords.Token, comp) ||
+           key.Contains(MaskingKeywords.Thumbprint, comp);
     }
 }

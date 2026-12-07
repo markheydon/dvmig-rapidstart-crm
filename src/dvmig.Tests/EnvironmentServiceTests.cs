@@ -3,38 +3,36 @@ using dvmig.Core.Provisioning;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
-using Microsoft.Xrm.Sdk.Query;
-using Moq;
+using NSubstitute;
 using static dvmig.Core.Shared.SystemConstants;
 
 namespace dvmig.Tests;
 
 public class EnvironmentServiceTests
 {
-    private readonly Mock<ILogger> _loggerMock;
-    private readonly Mock<IDataverseProvider> _targetMock;
+    private readonly ILogger _logger;
+    private readonly IDataverseProvider _target;
     private readonly EnvironmentService _service;
 
     public EnvironmentServiceTests()
     {
-        _loggerMock = new Mock<ILogger>();
-        _targetMock = new Mock<IDataverseProvider>();
-        _service = new EnvironmentService(_loggerMock.Object);
+        _logger = Substitute.For<ILogger>();
+        _target = Substitute.For<IDataverseProvider>();
+        _service = new EnvironmentService(_logger);
     }
 
     [Fact]
     public async Task
        ValidateTargetEnvironmentAsync_ReturnsFalse_WhenFailureSchemaMissing()
     {
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              MigrationFailure.EntityLogicalName,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync((EntityMetadata?)null);
+        _target.GetEntityMetadataAsync(
+           MigrationFailure.EntityLogicalName,
+           Arg.Any<CancellationToken>()
+        ).Returns((EntityMetadata?)null);
 
         var result = await _service.ValidateTargetEnvironmentAsync(
-           _targetMock.Object
+           _target,
+           TestContext.Current.CancellationToken
         );
 
         Assert.False(result);
@@ -42,169 +40,111 @@ public class EnvironmentServiceTests
 
     [Fact]
     public async Task
-       ValidateTarget_ReturnsFalse_WhenSourceDataSchemaMissing()
+       ValidateTargetEnvironmentAsync_ReturnsTrue_WhenFailureEntityExists()
     {
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              MigrationFailure.EntityLogicalName,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityMetadata());
-
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              SourceData.EntityLogicalName,
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync((EntityMetadata?)null);
+        _target.GetEntityMetadataAsync(
+           MigrationFailure.EntityLogicalName,
+           Arg.Any<CancellationToken>()
+        ).Returns(CreateFailureLogMetadata());
 
         var result = await _service.ValidateTargetEnvironmentAsync(
-           _targetMock.Object
-        );
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public async Task
-       ValidateTargetEnvironmentAsync_ReturnsTrue_WhenAllComponentsPresent()
-    {
-        _targetMock.Setup(
-           t => t.GetEntityMetadataAsync(
-              It.IsAny<string>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityMetadata());
-
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q => q.EntityName ==
-                    PluginRegistration.AssemblyEntity
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection
-        {
-            Entities = { new Entity("pluginassembly") }
-        });
-
-        var typeId = Guid.NewGuid();
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q => q.EntityName ==
-                    PluginRegistration.TypeEntity
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection
-        {
-            Entities =
-           {
-           new Entity("plugintype")
-           {
-              Id = typeId
-           }
-           }
-        });
-
-        var step1 = new Entity(PluginRegistration.StepEntity);
-        step1[PluginRegistration.MessageName] = "Create";
-
-        var step2 = new Entity(PluginRegistration.StepEntity);
-        step2[PluginRegistration.MessageName] = "Update";
-
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q => q.EntityName ==
-                    PluginRegistration.StepEntity
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection
-        {
-            Entities =
-           {
-           step1,
-           step2
-           }
-        });
-
-        var result = await _service.ValidateTargetEnvironmentAsync(
-           _targetMock.Object
+           _target,
+           TestContext.Current.CancellationToken
         );
 
         Assert.True(result);
     }
 
     [Fact]
-    public async Task InstallComponentsAsync_CreatesEntitiesAndDeployPlugin()
+    public async Task
+       ValidateTargetEnvironmentAsync_ReturnsFalse_WhenRequiredAttributesMissing()
     {
         var entityMetadata = new EntityMetadata();
         typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
            entityMetadata,
-           new AttributeMetadata[0]
+           Array.Empty<AttributeMetadata>()
         );
 
-        _targetMock.SetupSequence(
-           t => t.GetEntityMetadataAsync(
-              It.IsAny<string>(),
-              It.IsAny<CancellationToken>()
-           )
-        )
-        .ReturnsAsync((EntityMetadata?)null)
-        .ReturnsAsync(entityMetadata)
-        .ReturnsAsync((EntityMetadata?)null)
-        .ReturnsAsync(entityMetadata);
+        _target.GetEntityMetadataAsync(
+           MigrationFailure.EntityLogicalName,
+           Arg.Any<CancellationToken>()
+        ).Returns(entityMetadata);
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.IsAny<QueryBase>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection());
+        var result = await _service.ValidateTargetEnvironmentAsync(
+           _target,
+           TestContext.Current.CancellationToken
+        );
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q => q.EntityName ==
-                    PluginRegistration.MessageEntity
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection
-        {
-            Entities = { new Entity("sdkmessage") { Id = Guid.NewGuid() } }
-        });
+        Assert.False(result);
+    }
 
-        _targetMock.Setup(
-           t => t.CreateAsync(
-              It.IsAny<Entity>(),
-              It.IsAny<CancellationToken>(),
-              It.IsAny<Guid?>()
-           )
-        ).ReturnsAsync(Guid.NewGuid());
+    private static EntityMetadata CreateFailureLogMetadata()
+    {
+        var entityMetadata = new EntityMetadata();
+        AttributeMetadata[] attributes =
+        [
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.Name
+            },
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.SourceId
+            },
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.EntityLogicalNameAttr
+            },
+            new MemoAttributeMetadata
+            {
+                LogicalName = MigrationFailure.ErrorMessage
+            },
+            new DateTimeAttributeMetadata
+            {
+                LogicalName = MigrationFailure.Timestamp
+            },
+        ];
 
-        try
-        {
-            await _service.InstallComponentsAsync(_targetMock.Object);
+        typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
+           entityMetadata,
+           attributes
+        );
 
-            _targetMock.Verify(
-               t => t.ExecuteAsync(
-                  It.Is<CreateEntityRequest>(
-                     r => r.Entity.LogicalName ==
-                        SourceData.EntityLogicalName
-                  ),
-                  It.IsAny<CancellationToken>(),
-                  It.IsAny<Guid?>()
-               ),
-               Times.Once
-            );
-        }
-        catch (FileNotFoundException)
-        {
-        }
+        return entityMetadata;
+    }
+
+    [Fact]
+    public async Task InstallComponentsAsync_CreatesFailureLogEntity()
+    {
+        var entityMetadata = new EntityMetadata();
+        typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
+           entityMetadata,
+           Array.Empty<AttributeMetadata>()
+        );
+
+        _target.GetEntityMetadataAsync(
+           Arg.Any<string>(),
+           Arg.Any<CancellationToken>()
+        ).Returns((EntityMetadata?)null, entityMetadata);
+
+        _target.ExecuteAsync(
+           Arg.Any<OrganizationRequest>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(new OrganizationResponse());
+
+        await _service.InstallComponentsAsync(
+           _target,
+           TestContext.Current.CancellationToken
+        );
+
+        await _target.Received().ExecuteAsync(
+           Arg.Is<CreateEntityRequest>(
+              r => r.Entity.LogicalName ==
+                 MigrationFailure.EntityLogicalName
+           ),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        );
     }
 }

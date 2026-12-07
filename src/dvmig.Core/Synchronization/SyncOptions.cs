@@ -7,8 +7,9 @@ namespace dvmig.Core.Synchronization;
 public class SyncOptions
 {
     /// <summary>
-    /// Gets or sets a value indicating whether to preserve original
-    /// source audit data (timestamps and user attribution).
+    /// Gets or sets a value indicating whether to map source created-by
+    /// and modified-by users on the target via <c>CallerId</c> (timestamps
+    /// are not rewritten; see ADR-0001).
     /// </summary>
     public bool PreserveAuditData { get; set; } = true;
 
@@ -16,7 +17,7 @@ public class SyncOptions
     /// Gets or sets a value indicating whether to automatically strip
     /// unresolvable lookups and retry the sync.
     /// </summary>
-    public bool StripMissingDependencies { get; set; } = false;
+    public bool StripMissingDependencies { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether to automatically create
@@ -34,7 +35,7 @@ public class SyncOptions
     /// Gets or sets a value indicating whether to force a re-sync of
     /// all records, bypassing the local state check.
     /// </summary>
-    public bool ForceResync { get; set; } = false;
+    public bool ForceResync { get; set; }
 
     /// <summary>
     /// Creates a copy of the current options with ForceResync set to true.

@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SOLUTION: dvmig.linux.slnf
+  SOLUTION: dvmig.slnx
 
 jobs:
   verify:
@@ -32,9 +32,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            10.0.x
-            9.0.x
+          dotnet-version: 10.0.x
 
       - name: Restore
         run: dotnet restore ${{ env.SOLUTION }}
@@ -55,9 +53,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            10.0.x
-            9.0.x
+          dotnet-version: 10.0.x
 
       - name: Clean, restore, build, and test
         run: |

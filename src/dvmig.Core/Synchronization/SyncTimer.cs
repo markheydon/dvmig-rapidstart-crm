@@ -4,7 +4,7 @@ using System.Globalization;
 namespace dvmig.Core.Synchronization;
 
 /// <summary>
-/// Shared sync runtime timer and duration formatter for CLI and XTB hosts.
+/// Shared sync runtime timer and duration formatter for the CLI host.
 /// </summary>
 public sealed class SyncTimer
 {

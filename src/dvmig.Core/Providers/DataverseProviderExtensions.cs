@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ServiceModel;
 using System.Text.RegularExpressions;
 using dvmig.Core.Interfaces;
@@ -29,11 +30,11 @@ public static class DataverseProviderExtensions
         var doesNotExist = SystemConstants.ErrorCodes.DoesNotExist;
         var comparison = StringComparison.OrdinalIgnoreCase;
 
-        return faultEx.Message.IndexOf(doesNotExist, comparison) >= 0 ||
-               faultEx.Message.IndexOf(
+        return faultEx.Message.Contains(doesNotExist, comparison) ||
+               faultEx.Message.Contains(
                   SystemConstants.ErrorKeywords.DoesNotExist,
                   comparison
-               ) >= 0;
+               );
     }
 
     /// <summary>
@@ -140,7 +141,10 @@ public static class DataverseProviderExtensions
             var entity = result.Entities[0];
             var aliasedValue = (AliasedValue)entity["count"];
 
-            return Convert.ToInt64(aliasedValue.Value);
+            return Convert.ToInt64(
+               aliasedValue.Value,
+               CultureInfo.InvariantCulture
+            );
         }
 
         return 0;

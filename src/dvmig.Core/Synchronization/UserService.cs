@@ -24,7 +24,7 @@ public class UserService : IUserService
        _summaries = new ConcurrentDictionary<Guid, UserMappingSummary>();
 
     /// <inheritdoc />
-    public bool IsMapped { get; private set; } = false;
+    public bool IsMapped { get; private set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UserService"/> class.
@@ -260,7 +260,7 @@ public class UserService : IUserService
         );
 
         bool isHuman = accessMode?.Value == 0 &&
-           !sourceFullName.StartsWith("#");
+           !sourceFullName.StartsWith('#');
 
         var email = sourceUserData.GetAttributeValue<string>(
            DataverseAttributes.InternalEmailAddress

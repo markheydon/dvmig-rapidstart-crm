@@ -2,35 +2,38 @@ using dvmig.Core.Interfaces;
 using dvmig.Core.Synchronization;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
-using Moq;
+using NSubstitute;
 using static dvmig.Core.Shared.SystemConstants;
 
 namespace dvmig.Tests;
 
 public class UserResolverTests
 {
-    private readonly Mock<IDataverseProvider> _sourceMock;
-    private readonly Mock<IDataverseProvider> _targetMock;
-    private readonly Mock<ILogger> _loggerMock;
+    private readonly IDataverseProvider _source;
+    private readonly IDataverseProvider _target;
+    private readonly ILogger _logger;
     private readonly UserService _resolver;
 
     public UserResolverTests()
     {
-        _sourceMock = new Mock<IDataverseProvider>();
-        _targetMock = new Mock<IDataverseProvider>();
-        _loggerMock = new Mock<ILogger>();
+        _source = Substitute.For<IDataverseProvider>();
+        _target = Substitute.For<IDataverseProvider>();
+        _logger = Substitute.For<ILogger>();
 
         _resolver = new UserService(
-           _loggerMock.Object,
-           _sourceMock.Object,
-           _targetMock.Object
+           _logger,
+           _source,
+           _target
         );
     }
 
     [Fact]
     public async Task MapUserAsync_ReturnsNull_WhenSourceUserIsNull()
     {
-        var result = await _resolver.MapUserAsync(null);
+        var result = await _resolver.MapUserAsync(
+           null,
+           TestContext.Current.CancellationToken
+        );
 
         Assert.Null(result);
     }
@@ -48,7 +51,10 @@ public class UserResolverTests
            sourceId
         );
 
-        var result = await _resolver.MapUserAsync(sourceRef);
+        var result = await _resolver.MapUserAsync(
+           sourceRef,
+           TestContext.Current.CancellationToken
+        );
 
         Assert.NotNull(result);
         Assert.Equal(targetId, result.Id);
@@ -69,16 +75,17 @@ public class UserResolverTests
            sourceId
         );
 
-        _sourceMock.Setup(
-           s => s.RetrieveAsync(
-              DataverseEntities.SystemUser.Name,
-              sourceId,
-              It.IsAny<string[]>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync((Entity?)null);
+        _source.RetrieveAsync(
+           DataverseEntities.SystemUser.Name,
+           sourceId,
+           Arg.Any<string[]>(),
+           Arg.Any<CancellationToken>()
+        ).Returns((Entity?)null);
 
-        var result = await _resolver.MapUserAsync(sourceRef);
+        var result = await _resolver.MapUserAsync(
+           sourceRef,
+           TestContext.Current.CancellationToken
+        );
 
         Assert.Null(result);
     }
@@ -110,29 +117,28 @@ public class UserResolverTests
 
         var targetCollection = new EntityCollection(new[] { targetEntity });
 
-        _sourceMock.Setup(
-           s => s.RetrieveAsync(
-              DataverseEntities.SystemUser.Name,
-              sourceId,
-              It.IsAny<string[]>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(sourceEntity);
+        _source.RetrieveAsync(
+           DataverseEntities.SystemUser.Name,
+           sourceId,
+           Arg.Any<string[]>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(sourceEntity);
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q =>
-                    q.Attributes.Contains(
-                       DataverseAttributes.InternalEmailAddress
-                    ) &&
-                    q.Values.Contains("test@example.com")
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(targetCollection);
+        _target.RetrieveMultipleAsync(
+           Arg.Is<QueryByAttribute>(
+              q =>
+                 q.Attributes.Contains(
+                    DataverseAttributes.InternalEmailAddress
+                 ) &&
+                 q.Values.Contains("test@example.com")
+           ),
+           Arg.Any<CancellationToken>()
+        ).Returns(targetCollection);
 
-        var result = await _resolver.MapUserAsync(sourceRef);
+        var result = await _resolver.MapUserAsync(
+           sourceRef,
+           TestContext.Current.CancellationToken
+        );
 
         Assert.NotNull(result);
         Assert.Equal(targetId, result.Id);
@@ -169,41 +175,38 @@ public class UserResolverTests
 
         var emptyCollection = new EntityCollection();
 
-        _sourceMock.Setup(
-           s => s.RetrieveAsync(
-              DataverseEntities.SystemUser.Name,
-              sourceId,
-              It.IsAny<string[]>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(sourceEntity);
+        _source.RetrieveAsync(
+           DataverseEntities.SystemUser.Name,
+           sourceId,
+           Arg.Any<string[]>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(sourceEntity);
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q =>
-                    q.Attributes.Contains(
-                       DataverseAttributes.InternalEmailAddress
-                    )
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(emptyCollection);
+        _target.RetrieveMultipleAsync(
+           Arg.Is<QueryByAttribute>(
+              q =>
+                 q.Attributes.Contains(
+                    DataverseAttributes.InternalEmailAddress
+                 )
+           ),
+           Arg.Any<CancellationToken>()
+        ).Returns(emptyCollection);
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.Is<QueryByAttribute>(
-                 q =>
-                    q.Attributes.Contains(
-                       DataverseAttributes.DomainName
-                    ) &&
-                    q.Values.Contains("domain\\user")
-              ),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(targetCollection);
+        _target.RetrieveMultipleAsync(
+           Arg.Is<QueryByAttribute>(
+              q =>
+                 q.Attributes.Contains(
+                    DataverseAttributes.DomainName
+                 ) &&
+                 q.Values.Contains("domain\\user")
+           ),
+           Arg.Any<CancellationToken>()
+        ).Returns(targetCollection);
 
-        var result = await _resolver.MapUserAsync(sourceRef);
+        var result = await _resolver.MapUserAsync(
+           sourceRef,
+           TestContext.Current.CancellationToken
+        );
 
         Assert.NotNull(result);
         Assert.Equal(targetId, result.Id);
@@ -231,12 +234,10 @@ public class UserResolverTests
 
         var sourceCollection = new EntityCollection(new[] { sourceUser });
 
-        _sourceMock.Setup(
-           s => s.RetrieveMultipleAsync(
-              It.IsAny<QueryExpression>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(sourceCollection);
+        _source.RetrieveMultipleAsync(
+           Arg.Any<QueryExpression>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(sourceCollection);
 
         var targetUser = new Entity(
            DataverseEntities.SystemUser.Name,
@@ -248,16 +249,18 @@ public class UserResolverTests
 
         var targetCollection = new EntityCollection(new[] { targetUser });
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.IsAny<QueryByAttribute>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(targetCollection);
+        _target.RetrieveMultipleAsync(
+           Arg.Any<QueryByAttribute>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(targetCollection);
 
-        await _resolver.MapAllSourceUsersAsync();
+        await _resolver.MapAllSourceUsersAsync(
+           TestContext.Current.CancellationToken
+        );
 
-        var summaries = await _resolver.GetMappingSummaryAsync();
+        var summaries = await _resolver.GetMappingSummaryAsync(
+           TestContext.Current.CancellationToken
+        );
         Assert.Single(summaries);
         Assert.Equal("Source User", summaries[0].SourceName);
         Assert.Equal("Target User", summaries[0].TargetName);
@@ -286,23 +289,23 @@ public class UserResolverTests
 
         var sourceCollection = new EntityCollection(new[] { sourceUser });
 
-        _sourceMock.Setup(
-           s => s.RetrieveMultipleAsync(
-              It.IsAny<QueryExpression>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(sourceCollection);
+        _source.RetrieveMultipleAsync(
+           Arg.Any<QueryExpression>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(sourceCollection);
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.IsAny<QueryByAttribute>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection());
+        _target.RetrieveMultipleAsync(
+           Arg.Any<QueryByAttribute>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(new EntityCollection());
 
-        await _resolver.MapAllSourceUsersAsync();
+        await _resolver.MapAllSourceUsersAsync(
+           TestContext.Current.CancellationToken
+        );
 
-        var summaries = await _resolver.GetMappingSummaryAsync();
+        var summaries = await _resolver.GetMappingSummaryAsync(
+           TestContext.Current.CancellationToken
+        );
         Assert.Single(summaries);
         Assert.False(summaries[0].IsHuman);
     }
@@ -322,23 +325,23 @@ public class UserResolverTests
 
         var sourceCollection = new EntityCollection(new[] { sourceUser });
 
-        _sourceMock.Setup(
-           s => s.RetrieveMultipleAsync(
-              It.IsAny<QueryExpression>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(sourceCollection);
+        _source.RetrieveMultipleAsync(
+           Arg.Any<QueryExpression>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(sourceCollection);
 
-        _targetMock.Setup(
-           t => t.RetrieveMultipleAsync(
-              It.IsAny<QueryByAttribute>(),
-              It.IsAny<CancellationToken>()
-           )
-        ).ReturnsAsync(new EntityCollection());
+        _target.RetrieveMultipleAsync(
+           Arg.Any<QueryByAttribute>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(new EntityCollection());
 
-        await _resolver.MapAllSourceUsersAsync();
+        await _resolver.MapAllSourceUsersAsync(
+           TestContext.Current.CancellationToken
+        );
 
-        var summaries = await _resolver.GetMappingSummaryAsync();
+        var summaries = await _resolver.GetMappingSummaryAsync(
+           TestContext.Current.CancellationToken
+        );
         Assert.Single(summaries);
         Assert.Equal("Lonely User", summaries[0].SourceName);
         Assert.Equal(UserMappingStatus.Unmapped, summaries[0].Status);

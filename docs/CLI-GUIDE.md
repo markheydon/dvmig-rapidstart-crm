@@ -1,65 +1,97 @@
-# CLI GUIDE
+# CLI guide
 
-<figure>
-  <img src="/assets/img/sync-recommended-run.png" width="400px" />
-</figure>
+**Audience:** Operators and developers running **dvmig.Cli** for the RapidStart CRM derivative on **.NET 10**.
 
-You can either download a binary release or clone the repo and build it
-yourself.
+Engine credit: [**dvmig**](https://github.com/danielsolin/dvmig) by Daniel Solin. This fork is CLI-only and does not ship the XrmToolBox plugin or Dataverse audit-preservation plug-in ([ADR-0001](../adr/adr-0001-net10-cli-only.md)). It also does not publish upstream-style Windows CLI zip artefacts; see [plan/RELEASE.md](../plan/RELEASE.md).
 
-* Download:
-   * Get the latest [release](https://github.com/danielsolin/dvmig/releases),
-   * Unzip it, right-click `dvmig.Cli.exe` and select "Properties". Check
-     "Unblock" at the bottom of the "General" tab and click "Ok".
-   * Double-click `dvmig.Cli.exe`.
+## Prerequisites
 
-* Build:
-   ```console
-   # Clone the repository
-   git clone https://github.com/danielsolin/dvmig.git
-   cd dvmig
+- .NET SDK from [global.json](../global.json).
+- Network access to source and target Dataverse environments.
 
-   # Build the solution
-   dotnet restore
-   dotnet build
+## Build and run
 
-   # Run
-   dotnet run --project src/dvmig.Cli
-   ```
+```bash
+git clone https://github.com/markheydon/dvmig-rapidstart-crm.git
+cd dvmig-rapidstart-crm
 
-### Usage
+dotnet build dvmig.slnx -c Release -warnaserror
 
-When running the app for the first time, start by selecting "Configuration"
-on the main menu to set connection strings for Source and Target environments.
+dotnet run --project src/dvmig.Cli -c Release --no-build
+```
 
-Example connection string:
+Optional: use the [Dev Container](../.devcontainer/devcontainer.json) for a preconfigured .NET 10 environment.
 
-```code
-# Will open a login window in your default browser:
+## First-time configuration
+
+1. Start the CLI and choose **Settings**.
+2. Set connection strings for **Source** and **Target**.
+3. Use the in-app connection test before syncing.
+
+Example OAuth connection string (opens the system default browser):
+
+```text
 AuthType=OAuth;Url=https://<your-instance>.crm.dynamics.com;RedirectUri=http://localhost/;LoginPrompt=Auto;
 ```
 
-You can also test the connection strings in the app to make sure they work.
+Do not commit connection strings or secrets. Keep credentials in local configuration only.
 
-### Main Menu
+Settings are stored in a local JSON file:
 
-**Synchronization (🚀)**
-   - **Sync Recommended:** Synchronizes `Account`, `Contact`, `Task`, `Email`,
-     `PhoneCall` and `Appointment`.
-   - **Sync Selected:** Allows manual entity selection.
-   - **Sync View:** Sync records in a view.
-   - **Re-sync:** Ignores sync state and forces an update of all records.
+- **Windows:** `%AppData%\dvmig\settings.json` (connection strings encrypted with DPAPI for the current user).
+- **Linux and macOS:** `~/.dvmig/settings.json` (connection strings stored as plaintext in the file; restrict directory permissions and treat the path like any other secret on disk).
 
-**Maintenance (🛠️)**
-   - **Install dvmig Components:** Installs custom entities and plugin.
-   - **Uninstall dvmig Components:** Removes plugin and entities.
-   - **View Recorded Migration Failures:** Lists failure logs.
+CI and Dev Containers run on Linux, so rehearse connectivity with the same at-rest behaviour you use in production.
 
-**Data Management (🧪)**
-   - **Generate Sample Data:** Seeds the source environment with mock
-     data.
-   - **Wipe Data (Source/Target):** Purges data from environments.
+## Logging
 
-**Settings**
-   - Define connection strings, max threads for parallelism etc.
+The CLI writes Serilog output to a daily rolling file under the application data folder (`Environment.SpecialFolder.ApplicationData`, not the settings path above):
 
+- **Windows:** `%AppData%\dvmig\logs\dvmig.log` (and dated roll-over files in the same folder).
+- **Linux:** `~/.local/share/dvmig/logs/dvmig.log` when `XDG_DATA_HOME` is unset.
+- **macOS:** `~/Library/Application Support/dvmig/logs/dvmig.log`.
+
+Debug output also goes to the debugger when one is attached. Use the log file when investigating sync errors alongside **Maintenance → View Recorded Migration Failures**.
+
+## Typical sync flow
+
+<figure>
+  <img src="../assets/img/sync-recommended-run.png" alt="CLI during a sync recommended run" width="400" />
+</figure>
+
+For a programme-oriented checklist, see the [migration runbook](MIGRATION-RUNBOOK.md).
+
+## Main menu reference
+
+Menu labels match the terminal UI in `dvmig.Cli`.
+
+### Synchronization
+
+Before sync, the CLI validates that the target has the `dm_migrationfailure` schema required for failure logging. If not, it offers to run the same provisioning as **Install DVMig Components** automatically.
+
+- **Sync Recommended:** Syncs non-system entities defined for the programme default set: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`.
+- **Sync Selected:** Choose entities manually.
+- **Sync View:** Sync records from a view (personal and public views).
+- **Re-sync Recommended** / **Re-sync Selected:** Same as above but ignores existing sync state and forces updates.
+
+### Maintenance (target environment)
+
+- **Install DVMig Components:** Provisions the `dm_migrationfailure` table for sync failure logging on the target.
+- **Uninstall DVMig Components:** Removes `dm_migrationfailure` and related schema on the target. Does not remove legacy upstream artefacts (for example `dm_sourcedata` or registered plug-ins). If uninstall fails because rows remain, clear recorded failures first (for example via **View Recorded Migration Failures**).
+- **View Recorded Migration Failures:** Lists logged failures.
+
+### Data Management
+
+- **Generate Sample Data** (source): Seeds mock data on the source environment.
+- **Wipe Data on Target:** Purges data on the **target** only. Destructive; confirm environment and backups first.
+
+### Settings and exit
+
+- **Settings:** Connection strings, parallelism, and related options.
+- **Exit:** Closes the application.
+
+## Further reading
+
+- [Documentation index](README.md)
+- [Upstream dvmig](https://github.com/danielsolin/dvmig) for general engine design and features beyond this fork
+- [SUPPORT.md](../SUPPORT.md) for issue reporting

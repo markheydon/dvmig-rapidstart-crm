@@ -179,7 +179,7 @@ public class WipeDataService : IWipeDataService
         }
     }
 
-    private async Task<List<string>> GetNullableLookupAttributesAsync(
+    private static async Task<List<string>> GetNullableLookupAttributesAsync(
        IDataverseProvider provider,
        string logicalName,
        CancellationToken ct
@@ -314,7 +314,7 @@ public class WipeDataService : IWipeDataService
         return deletedForThisEntity;
     }
 
-    private async Task<long> DeleteRecordBatchWithCountAsync(
+    private static async Task<long> DeleteRecordBatchWithCountAsync(
        IDataverseProvider provider,
        List<Entity> chunk,
        CancellationToken ct

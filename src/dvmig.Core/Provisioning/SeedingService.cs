@@ -90,7 +90,7 @@ public class SeedingService : ISeedingService
         _logger.Information("Seeding complete.");
     }
 
-    private async Task<(Guid Id, DateTime CreatedOn, Guid? CallerId)>
+    private static async Task<(Guid Id, DateTime CreatedOn, Guid? CallerId)>
        CreateAccountAsync(
           IDataverseProvider provider,
           Faker faker,
@@ -125,7 +125,7 @@ public class SeedingService : ISeedingService
         return (accountId, createdDate, callerId);
     }
 
-    private async Task<List<Guid>> CreateContactsForAccountAsync(
+    private static async Task<List<Guid>> CreateContactsForAccountAsync(
        IDataverseProvider provider,
        Faker faker,
        Guid accountId,
@@ -176,7 +176,7 @@ public class SeedingService : ISeedingService
         return contactIds;
     }
 
-    private async Task SetPrimaryContactAsync(
+    private static async Task SetPrimaryContactAsync(
        IDataverseProvider provider,
        Faker faker,
        Guid accountId,
@@ -199,7 +199,7 @@ public class SeedingService : ISeedingService
         await provider.UpdateAsync(accountUpdate, ct, callerId);
     }
 
-    private async Task<int> CreateActivitiesForAccountAsync(
+    private static async Task<int> CreateActivitiesForAccountAsync(
        IDataverseProvider provider,
        Faker faker,
        Guid accountId,

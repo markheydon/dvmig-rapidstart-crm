@@ -1,3 +1,4 @@
+using System.Globalization;
 using dvmig.Core.Interfaces;
 using dvmig.Core.Synchronization;
 using Spectre.Console;
@@ -50,7 +51,7 @@ public class MaintenanceActions(
 
             AnsiConsole.MarkupLine(
                $"{UiMarkup.Grey}" +
-               "Please use 'Install/Update dvmig Components' " +
+               "Please use 'Install DVMig Components' " +
                "to enable this feature.[/]"
             );
 
@@ -91,7 +92,10 @@ public class MaintenanceActions(
             table.AddRow(
                failure.EntityLogicalName,
                failure.SourceId,
-               failure.TimestampUtc.ToString("yyyy-MM-dd HH:mm:ss"),
+               failure.TimestampUtc.ToString(
+                  "yyyy-MM-dd HH:mm:ss",
+                  CultureInfo.InvariantCulture
+               ),
                failure.ErrorMessage
             );
 
@@ -141,7 +145,7 @@ public class MaintenanceActions(
 
         var promptMsg =
            $"{UiMarkup.Red}Are you sure you want " +
-           "to remove all dvmig system components (schema and plugins) " +
+           "to remove all dvmig system components (schema) " +
            "from this environment?[/]";
 
         if (!AnsiConsole.Confirm(promptMsg, false))

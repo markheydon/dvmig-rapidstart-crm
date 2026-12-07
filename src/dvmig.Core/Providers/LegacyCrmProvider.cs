@@ -39,7 +39,7 @@ public class LegacyCrmProvider : IDataverseProvider, IDisposable
         _client = new CrmServiceClient(connectionString);
 
         if (!_client.IsReady)
-            throw new Exception(
+            throw new InvalidOperationException(
                $"Legacy CRM connection failed: {_client.LastCrmError}"
             );
 
@@ -261,5 +261,6 @@ public class LegacyCrmProvider : IDataverseProvider, IDisposable
     public void Dispose()
     {
         _client.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

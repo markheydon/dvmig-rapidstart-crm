@@ -13,34 +13,31 @@ When in doubt, follow this file. Significant architecture changes need an ADR.
 
 ```
 src/
-├── dvmig.Core/       # Migration engine (.NET Standard 2.0; net48 on Windows until removed)
-├── dvmig.Cli/        # TUI (net9.0 today; net10 planned)
-├── dvmig.XTB/        # XrmToolBox plugin (net48; removal planned in .NET 10 upgrade)
-├── dvmig.Plugins/    # Dataverse plugin
-└── dvmig.Tests/      # Unit tests
+├── dvmig.Core/       # Migration engine (net10.0)
+├── dvmig.Cli/        # Terminal UI (net10.0)
+└── dvmig.Tests/      # Unit tests (net10.0, xUnit v3 / MTP)
 
-docs/                 # CLI and XTB guides (from upstream)
-dvmig.sln             # Full solution
-dvmig.linux.slnf      # Linux / CI filter (no XTB until upgrade completes)
+docs/                 # Operator docs (see docs/README.md)
+dvmig.slnx             # Full solution
+Directory.Build.props # Template build policy (warnings as errors)
+Directory.Packages.props # Central package versions
 ```
 
 ---
 
-## Target frameworks (current)
+## Target frameworks
 
 | Project | TFM | Notes |
 | --- | --- | --- |
-| dvmig.Core | `netstandard2.0` (+ `net48` on Windows) | `net48` drops in .NET 10 upgrade |
-| dvmig.Cli | `net9.0` | Bumps to `net10.0` in upgrade task |
-| dvmig.Tests | `net9.0` | Same |
-| dvmig.Plugins | `netstandard2.0` | |
-| dvmig.XTB | `net48` | Removed in upgrade task |
+| dvmig.Core | `net10.0` | |
+| dvmig.Cli | `net10.0` | |
+| dvmig.Tests | `net10.0` | |
 
-SDK: .NET 10 pinned in `global.json` for build tooling; CLI/tests still target net9 until upgraded.
+SDK: .NET 10 pinned in `global.json` (`rollForward: latestPatch`). Tests use Microsoft.Testing.Platform via `global.json` `test.runner`.
 
-**Central package management:** not enabled. Package versions live in each `.csproj` until the .NET 10 pass.
+**Central package management:** enabled in `Directory.Packages.props`.
 
-**Directory.Build.props** from the C# OSS template (global warnings-as-errors, analysis level) is **not** applied yet.
+**Directory.Build.props** from the C# OSS template applies globally (nullable, implicit usings, warnings as errors, `AnalysisLevel` latest-recommended).
 
 ---
 
@@ -48,24 +45,22 @@ SDK: .NET 10 pinned in `global.json` for build tooling; CLI/tests still target n
 
 - [`.editorconfig`](.editorconfig) from the C# OSS template (4-space indent, Allman braces, file-scoped namespaces preferred).
 - Imported upstream code was reformatted to match; further edits should follow the same rules.
-- Nullable reference types enabled where the project already enables them.
+- Nullable reference types enabled globally via `Directory.Build.props`.
 
 ---
 
-## Testing (current)
+## Testing
 
-- **xUnit v2** with **Moq** (upstream stack).
-- Test project: `src/dvmig.Tests/`.
-
-**Planned ( .NET 10 upgrade):** xUnit v3, Microsoft.Testing.Platform, NSubstitute, template assert rules. Do not migrate test stack without that task.
+- **xUnit v3** (`xunit.v3.mtp-v2`) on **Microsoft.Testing.Platform**.
+- **NSubstitute** for mocks; built-in `Assert` only (no FluentAssertions, Moq, MSTest, or NUnit).
+- Test project: `src/dvmig.Tests/` (`OutputType` Exe, `IsTestProject` true).
 
 ---
 
 ## CI
 
 - Ubuntu workflows in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`.github/workflows/release.yml`](.github/workflows/release.yml).
-- Commands use `dvmig.linux.slnf` and SDK 10 + .NET 9 targeting packs until all projects target net10.
-- After the .NET 10 upgrade, CI should use `dvmig.sln` only.
+- Commands use `dvmig.slnx` and the .NET 10 SDK only.
 
 ---
 

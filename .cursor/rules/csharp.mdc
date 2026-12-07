@@ -21,7 +21,8 @@ Follow `CONVENTIONS.md` and `AGENTS.md`. Plugin skills load from [`.cursor/setti
 | --- | --- |
 | Non-trivial implementation, refactors, build or EF changes | `implementation-guardrails` (`.agents/skills/`) |
 | Behaviour-preserving refactor | `csharp-refactoring` (`dotnet` plugin); public or shipped API → `dotnet-breaking-changes` |
-| Build failures, targets, binlogs | `msbuild` (`dotnet` plugin); not routine feature work |
+| Build failures, targets, binlogs | `msbuild` (`dotnet` plugin); deeper binlog or modernization work → `dotnet-msbuild` plugin |
+| .NET 10 TFM, SDK, or package baseline | `migrate-dotnet9-to-dotnet10` (`dotnet-upgrade` plugin) when bumping major SDK/TFM; follow `AGENTS.md` and `Directory.Packages.props` |
 | Package or API evidence (versions, behaviour) | `dotnet-inspect` (`.agents/skills/`) |
 | Unclear which plugin skill owns the task | `csharp-expert` (`dotnet` plugin), then obey `AGENTS.md` precedence before invoking a downstream skill |
 | EF Core performance or query review | `optimizing-ef-core-queries` (`dotnet-data` plugin) after ADRs and conventions |

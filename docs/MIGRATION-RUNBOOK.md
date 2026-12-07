@@ -1,0 +1,59 @@
+# Migration runbook (RapidStart programme)
+
+## When to use this guide
+
+Use this checklist when running or rehearsing a **source RapidStart CRM** to **target D365 Sales / Customer Service** data sync with this repository. It assumes you run the tool via the CLI only ([ADR-0001](../adr/adr-0001-net10-cli-only.md)).
+
+For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
+
+## Prerequisites
+
+- .NET SDK version pinned in [global.json](../global.json).
+- OAuth-capable app registration and connection strings for **source** and **target** environments (no secrets in git).
+- Approvals for writing to the target environment and for any source-side test data operations.
+- Understanding that **created-by / modified-by** are mapped on sync; **created-on / modified-on** follow Dataverse defaults on the target (no audit-preservation plug-in in this fork).
+
+## Pre-flight
+
+1. Clone [markheydon/dvmig-rapidstart-crm](https://github.com/markheydon/dvmig-rapidstart-crm) and confirm CI-equivalent build:
+
+   ```bash
+   dotnet build dvmig.slnx -c Release -warnaserror
+   ```
+
+2. Start the CLI:
+
+   ```bash
+   dotnet run --project src/dvmig.Cli -c Release --no-build
+   ```
+
+3. Open **Settings** and enter source and target connection strings. Test both connections in the app.
+
+4. On the **target**, run **Maintenance → Install DVMig Components** so `dm_migrationfailure` exists for failure logging. The CLI can also install components when you start a sync if validation fails, but pre-flight install is preferable so schema changes are explicit in your change log.
+
+   Greenfield targets should use **Install DVMig Components** only. If the environment was previously used with upstream dvmig, legacy `dm_sourcedata` rows or an audit-preservation plug-in registration may still be present. This fork does not write `dm_sourcedata`; uninstall here removes `dm_migrationfailure` but not every legacy artefact. When programme sign-off requires ADR-0001 timestamp semantics only, remove stale plug-in registration and `dm_sourcedata` data manually before cutover.
+
+## Sync execution
+
+1. Prefer **Synchronization → Sync Recommended** for the programme default entity set (`account`, `contact`, `task`, `email`, `phonecall`, `appointment`). Use **Sync Selected** when you need a subset.
+
+2. After a successful initial pass, use **Re-sync Recommended** or **Re-sync Selected** only when you intentionally want to ignore prior sync state and force updates.
+
+3. Review **Maintenance → View Recorded Migration Failures** before sign-off; resolve or document remaining rows.
+
+4. Record the CLI build identity (MinVer tag or commit) and environment URLs in your programme change log.
+
+## Programme-specific steps
+
+Entity mappings, cutover windows, validation queries, and sign-off criteria for the RapidStart programme are **not** fully captured in this public repository yet ([GOALS.md](../GOALS.md) G3). Extend this section in-repo as programme decisions land, or link to approved external runbook material from your issue tracker.
+
+## Data management (non-production only)
+
+- **Generate Sample Data** affects the **source** environment.
+- **Wipe Data on Target** removes data on the **target** only. Treat it as destructive; confirm environment and backups before use.
+
+## Troubleshooting
+
+- Connection failures: verify OAuth redirect (`http://localhost/`), app registration, and user access to both environments.
+- Repeated failures on one entity: inspect `dm_migrationfailure` rows and the Serilog log paths in the [CLI guide](CLI-GUIDE.md#logging).
+- Questions about upstream engine behaviour: [danielsolin/dvmig](https://github.com/danielsolin/dvmig). Questions about this fork: [SUPPORT.md](../SUPPORT.md).

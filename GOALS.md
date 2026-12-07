@@ -19,7 +19,7 @@
 
 ## Why this exists
 
-Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynamics 365 Sales and Customer Service** environment using dvmig's audit-preserving sync model, with changes and configuration specific to that programme.
+Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynamics 365 Sales and Customer Service** environment using dvmig's sync model (created-by and modified-by mapping via `CallerId`; target created-on and modified-on follow Dataverse defaults per [ADR-0001](adr/adr-0001-net10-cli-only.md)), with changes and configuration specific to that programme.
 
 ---
 
@@ -62,3 +62,4 @@ Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynami
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-07 | Initial goals from csharp-oss-template | New derivative repository |
+| 2026-12-07 | G2 .NET 10 CLI-only upgrade | See ADR-0001 |
