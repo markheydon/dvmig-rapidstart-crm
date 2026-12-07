@@ -33,10 +33,14 @@ Documentation:
 
 Requires the .NET SDK pinned in [global.json](global.json). In the [Dev Container](.devcontainer/devcontainer.json) or a local SDK install:
 
+**Contributors** (build and test):
+
 ```bash
 dotnet build dvmig.slnx -c Release -warnaserror
 dotnet test dvmig.slnx -c Release --no-build
 ```
+
+**Operators** (run the migration CLI after build): see the [CLI guide](docs/CLI-GUIDE.md#build-and-run).
 
 ## Architecture
 

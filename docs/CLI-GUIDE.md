@@ -43,6 +43,16 @@ Settings are stored in a local JSON file:
 
 CI and Dev Containers run on Linux, so rehearse connectivity with the same at-rest behaviour you use in production.
 
+## Logging
+
+The CLI writes Serilog output to a daily rolling file under the application data folder (`Environment.SpecialFolder.ApplicationData`, not the settings path above):
+
+- **Windows:** `%AppData%\dvmig\logs\dvmig.log` (and dated roll-over files in the same folder).
+- **Linux:** `~/.local/share/dvmig/logs/dvmig.log` when `XDG_DATA_HOME` is unset.
+- **macOS:** `~/Library/Application Support/dvmig/logs/dvmig.log`.
+
+Debug output also goes to the debugger when one is attached. Use the log file when investigating sync errors alongside **Maintenance → View Recorded Migration Failures**.
+
 ## Typical sync flow
 
 <figure>
@@ -56,6 +66,8 @@ For a programme-oriented checklist, see the [migration runbook](MIGRATION-RUNBOO
 Menu labels match the terminal UI in `dvmig.Cli`.
 
 ### Synchronization
+
+Before sync, the CLI validates that the target has the `dm_migrationfailure` schema required for failure logging. If not, it offers to run the same provisioning as **Install DVMig Components** automatically.
 
 - **Sync Recommended:** Syncs non-system entities defined for the programme default set: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`.
 - **Sync Selected:** Choose entities manually.

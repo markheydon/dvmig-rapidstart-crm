@@ -29,7 +29,7 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
 
 3. Open **Settings** and enter source and target connection strings. Test both connections in the app.
 
-4. On the **target**, run **Maintenance → Install DVMig Components** so `dm_migrationfailure` exists for failure logging.
+4. On the **target**, run **Maintenance → Install DVMig Components** so `dm_migrationfailure` exists for failure logging. The CLI can also install components when you start a sync if validation fails, but pre-flight install is preferable so schema changes are explicit in your change log.
 
    Greenfield targets should use **Install DVMig Components** only. If the environment was previously used with upstream dvmig, legacy `dm_sourcedata` rows or an audit-preservation plug-in registration may still be present. This fork does not write `dm_sourcedata`; uninstall here removes `dm_migrationfailure` but not every legacy artefact. When programme sign-off requires ADR-0001 timestamp semantics only, remove stale plug-in registration and `dm_sourcedata` data manually before cutover.
 
@@ -55,5 +55,5 @@ Entity mappings, cutover windows, validation queries, and sign-off criteria for 
 ## Troubleshooting
 
 - Connection failures: verify OAuth redirect (`http://localhost/`), app registration, and user access to both environments.
-- Repeated failures on one entity: inspect `dm_migrationfailure` rows and application logs (Serilog file output from the CLI).
+- Repeated failures on one entity: inspect `dm_migrationfailure` rows and the Serilog log paths in the [CLI guide](CLI-GUIDE.md#logging).
 - Questions about upstream engine behaviour: [danielsolin/dvmig](https://github.com/danielsolin/dvmig). Questions about this fork: [SUPPORT.md](../SUPPORT.md).

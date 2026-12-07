@@ -4,7 +4,7 @@ Thank you for contributing to dvmig RapidStart CRM.
 
 ## Before you open a pull request
 
-1. Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), and [AGENTS.md](AGENTS.md). Operator-facing guides live under [docs/README.md](docs/README.md).
+1. Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md), and [AGENTS.md](AGENTS.md). Operator-facing guides live under [docs/README.md](docs/README.md).
 2. Run the local verification commands:
 
 ```bash
@@ -19,3 +19,5 @@ dotnet test dvmig.slnx -c Release --no-build
 ## Attribution
 
 Preserve upstream credit to Daniel Solin in user-facing text when describing the migration engine.
+
+By participating, you agree to [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
