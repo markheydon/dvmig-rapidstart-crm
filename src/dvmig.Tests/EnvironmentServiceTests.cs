@@ -45,7 +45,7 @@ public class EnvironmentServiceTests
         _target.GetEntityMetadataAsync(
            MigrationFailure.EntityLogicalName,
            Arg.Any<CancellationToken>()
-        ).Returns(new EntityMetadata());
+        ).Returns(CreateFailureLogMetadata());
 
         var result = await _service.ValidateTargetEnvironmentAsync(
            _target,
@@ -53,6 +53,64 @@ public class EnvironmentServiceTests
         );
 
         Assert.True(result);
+    }
+
+    [Fact]
+    public async Task
+       ValidateTargetEnvironmentAsync_ReturnsFalse_WhenRequiredAttributesMissing()
+    {
+        var entityMetadata = new EntityMetadata();
+        typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
+           entityMetadata,
+           Array.Empty<AttributeMetadata>()
+        );
+
+        _target.GetEntityMetadataAsync(
+           MigrationFailure.EntityLogicalName,
+           Arg.Any<CancellationToken>()
+        ).Returns(entityMetadata);
+
+        var result = await _service.ValidateTargetEnvironmentAsync(
+           _target,
+           TestContext.Current.CancellationToken
+        );
+
+        Assert.False(result);
+    }
+
+    private static EntityMetadata CreateFailureLogMetadata()
+    {
+        var entityMetadata = new EntityMetadata();
+        AttributeMetadata[] attributes =
+        [
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.Name
+            },
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.SourceId
+            },
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.EntityLogicalNameAttr
+            },
+            new MemoAttributeMetadata
+            {
+                LogicalName = MigrationFailure.ErrorMessage
+            },
+            new DateTimeAttributeMetadata
+            {
+                LogicalName = MigrationFailure.Timestamp
+            },
+        ];
+
+        typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
+           entityMetadata,
+           attributes
+        );
+
+        return entityMetadata;
     }
 
     [Fact]

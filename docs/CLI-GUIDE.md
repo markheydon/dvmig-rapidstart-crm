@@ -36,6 +36,13 @@ AuthType=OAuth;Url=https://<your-instance>.crm.dynamics.com;RedirectUri=http://l
 
 Do not commit connection strings or secrets. Keep credentials in local configuration only.
 
+Settings are stored in a local JSON file:
+
+- **Windows:** `%AppData%\dvmig\settings.json` (connection strings encrypted with DPAPI for the current user).
+- **Linux and macOS:** `~/.dvmig/settings.json` (connection strings stored as plaintext in the file; restrict directory permissions and treat the path like any other secret on disk).
+
+CI and Dev Containers run on Linux, so rehearse connectivity with the same at-rest behaviour you use in production.
+
 ## Typical sync flow
 
 <figure>

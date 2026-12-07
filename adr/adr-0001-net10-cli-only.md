@@ -56,6 +56,6 @@ Audit timestamps on migrated records are no longer rewritten on the target; crea
 
 ## Implementation Notes
 
-- **IMP-001**: `global.json` pins SDK `10.0.404` with `test.runner` `Microsoft.Testing.Platform`.
+- **IMP-001**: `global.json` pins SDK `10.0.400` with `rollForward` `latestPatch` and `test.runner` `Microsoft.Testing.Platform`.
 - **IMP-002**: Direct references to `System.Security.Cryptography.Pkcs` and `Xml` at `10.0.15` override vulnerable transitives from XrmTooling; `11.x` is reserved for a future .NET 11 move.
 - **IMP-003**: `CA1716` and `CA1068` are disabled under `src/**/*.cs` to avoid breaking upstream public API names and method signatures.

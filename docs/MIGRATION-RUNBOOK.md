@@ -31,6 +31,8 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
 
 4. On the **target**, run **Maintenance → Install DVMig Components** so `dm_migrationfailure` exists for failure logging.
 
+   Greenfield targets should use **Install DVMig Components** only. If the environment was previously used with upstream dvmig, legacy `dm_sourcedata` rows or an audit-preservation plug-in registration may still be present. This fork does not write `dm_sourcedata`; uninstall here removes `dm_migrationfailure` but not every legacy artefact. When programme sign-off requires ADR-0001 timestamp semantics only, remove stale plug-in registration and `dm_sourcedata` data manually before cutover.
+
 ## Sync execution
 
 1. Prefer **Synchronization → Sync Recommended** for the programme default entity set (`account`, `contact`, `task`, `email`, `phonecall`, `appointment`). Use **Sync Selected** when you need a subset.

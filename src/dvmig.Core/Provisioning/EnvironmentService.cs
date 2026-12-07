@@ -43,7 +43,7 @@ public class EnvironmentService(ILogger logger)
                ct
             );
 
-            return failureMeta != null;
+            return HasFailureLogSchema(failureMeta);
         }
         catch
         {
@@ -85,6 +85,35 @@ public class EnvironmentService(ILogger logger)
         await target.ExecuteAsync(new PublishAllXmlRequest(), ct);
 
         _logger.Information("Component uninstallation completed.");
+    }
+
+    private static bool HasFailureLogSchema(EntityMetadata? failureMeta)
+    {
+        if (failureMeta?.Attributes == null ||
+            failureMeta.Attributes.Length == 0)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<string> requiredAttributes =
+        [
+            MigrationFailure.Name,
+            MigrationFailure.SourceId,
+            MigrationFailure.EntityLogicalNameAttr,
+            MigrationFailure.ErrorMessage,
+            MigrationFailure.Timestamp,
+        ];
+
+        foreach (var attributeName in requiredAttributes)
+        {
+            if (!failureMeta.Attributes.Any(
+                   a => a.LogicalName == attributeName))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     #region Schema Logic
