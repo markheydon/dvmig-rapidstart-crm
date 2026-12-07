@@ -27,9 +27,9 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 
 ```bash
 bash scripts/verify-no-em-dash.sh
-dotnet format dvmig.sln --verify-no-changes
-dotnet build dvmig.sln -c Release -warnaserror
-dotnet test dvmig.sln -c Release --no-build
+dotnet format dvmig.slnx --verify-no-changes
+dotnet build dvmig.slnx -c Release -warnaserror
+dotnet test dvmig.slnx -c Release --no-build
 ```
 
 `dvmig.Core` builds on Linux and in CI. There is no XrmToolBox plugin or Dataverse plug-in in this fork.
@@ -75,9 +75,9 @@ Before opening a PR:
 
 ```bash
 bash scripts/verify-no-em-dash.sh
-dotnet format dvmig.sln --verify-no-changes
-dotnet build dvmig.sln -c Release -warnaserror
-dotnet test dvmig.sln -c Release --no-build
+dotnet format dvmig.slnx --verify-no-changes
+dotnet build dvmig.slnx -c Release -warnaserror
+dotnet test dvmig.slnx -c Release --no-build
 ```
 
 All agent-authored pull requests require human review before merge.

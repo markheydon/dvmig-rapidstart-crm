@@ -19,7 +19,7 @@
 
 ## Why this exists
 
-Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynamics 365 Sales and Customer Service** environment using dvmig's audit-preserving sync model, with changes and configuration specific to that programme.
+Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynamics 365 Sales and Customer Service** environment using dvmig's sync model (created-by and modified-by mapping via `CallerId`; target created-on and modified-on follow Dataverse defaults per [ADR-0001](adr/adr-0001-net10-cli-only.md)), with changes and configuration specific to that programme.
 
 ---
 

@@ -52,7 +52,7 @@ You can also test the connection strings in the app to make sure they work.
 
 **Maintenance (🛠️)**
    - **Install dvmig Components:** Installs the `dm_migrationfailure` custom table for sync failure logging.
-   - **Uninstall dvmig Components:** Removes that table and related schema.
+   - **Uninstall dvmig Components:** Removes the `dm_migrationfailure` table and related schema. Legacy upstream components (for example `dm_sourcedata` or registered plug-ins) are not removed.
    - **View Recorded Migration Failures:** Lists failure logs.
 
 **Data Management (🧪)**

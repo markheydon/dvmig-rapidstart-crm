@@ -32,7 +32,7 @@ Audit timestamps on migrated records are no longer rewritten on the target; crea
 
 ### Positive
 
-- **POS-001**: One solution (`dvmig.sln`), one SDK line, and Ubuntu CI without a filter file.
+- **POS-001**: One solution (`dvmig.slnx`), one SDK line, and Ubuntu CI without a filter file.
 - **POS-002**: Aligned package versions and template build policy across projects.
 - **POS-003**: Modern test runner and MTP-native `dotnet test` on .NET 10.
 

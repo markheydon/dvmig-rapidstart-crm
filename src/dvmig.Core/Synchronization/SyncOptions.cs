@@ -7,8 +7,9 @@ namespace dvmig.Core.Synchronization;
 public class SyncOptions
 {
     /// <summary>
-    /// Gets or sets a value indicating whether to preserve original
-    /// source audit data (timestamps and user attribution).
+    /// Gets or sets a value indicating whether to map source created-by
+    /// and modified-by users on the target via <c>CallerId</c> (timestamps
+    /// are not rewritten; see ADR-0001).
     /// </summary>
     public bool PreserveAuditData { get; set; } = true;
 

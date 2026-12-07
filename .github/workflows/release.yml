@@ -6,7 +6,7 @@ on:
       - 'v*.*.*'
 
 env:
-  SOLUTION: dvmig.sln
+  SOLUTION: dvmig.slnx
 
 jobs:
   release:

@@ -9,9 +9,9 @@ Thank you for contributing to dvmig RapidStart CRM.
 
 ```bash
 bash scripts/verify-no-em-dash.sh
-dotnet format dvmig.sln --verify-no-changes
-dotnet build dvmig.sln -c Release -warnaserror
-dotnet test dvmig.sln -c Release --no-build
+dotnet format dvmig.slnx --verify-no-changes
+dotnet build dvmig.slnx -c Release -warnaserror
+dotnet test dvmig.slnx -c Release --no-build
 ```
 
 3. Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md).

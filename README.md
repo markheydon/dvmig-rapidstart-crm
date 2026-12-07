@@ -32,8 +32,8 @@ Guide:
 Requires the .NET SDK pinned in [global.json](global.json). In the [Dev Container](.devcontainer/devcontainer.json) or a local SDK install:
 
 ```bash
-dotnet build dvmig.sln -c Release -warnaserror
-dotnet test dvmig.sln -c Release --no-build
+dotnet build dvmig.slnx -c Release -warnaserror
+dotnet test dvmig.slnx -c Release --no-build
 ```
 
 ## Architecture

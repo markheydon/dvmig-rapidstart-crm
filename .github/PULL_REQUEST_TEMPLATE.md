@@ -18,8 +18,8 @@ Describe what changed and why.
 - [ ] I preserved label strategy alignment with [plan/LABEL_STRATEGY.md](plan/LABEL_STRATEGY.md)
 - [ ] Upstream attribution remains clear if user-facing docs changed
 - [ ] `bash scripts/verify-no-em-dash.sh` passes
-- [ ] `dotnet format dvmig.sln --verify-no-changes` passes (or I ran `dotnet format` and committed the result)
-- [ ] `dotnet clean` → `restore` → `build -warnaserror` → `test --no-build` passes for `dvmig.sln` (Release)
+- [ ] `dotnet format dvmig.slnx --verify-no-changes` passes (or I ran `dotnet format` and committed the result)
+- [ ] `dotnet clean` → `restore` → `build -warnaserror` → `test --no-build` passes for `dvmig.slnx` (Release)
 - [ ] I did not commit API keys or live environment identifiers
 - [ ] PR title and labels follow [plan/PULL_REQUEST_POLICY.md](plan/PULL_REQUEST_POLICY.md)
 

@@ -24,7 +24,7 @@
         "**/obj/**": true,
         "**/.vs/**": true
     },
-    "dotnet.defaultSolution": "dvmig.sln",
+    "dotnet.defaultSolution": "dvmig.slnx",
     "dotnet.formatting.organizeImportsOnFormat": true,
     "editor.formatOnSave": true,
     "[csharp]": {

@@ -18,7 +18,7 @@ src/
 └── dvmig.Tests/      # Unit tests (net10.0, xUnit v3 / MTP)
 
 docs/                 # CLI guide
-dvmig.sln             # Full solution
+dvmig.slnx             # Full solution
 Directory.Build.props # Template build policy (warnings as errors)
 Directory.Packages.props # Central package versions
 ```
@@ -60,7 +60,7 @@ SDK: .NET 10 pinned in `global.json` (`rollForward: latestPatch`). Tests use Mic
 ## CI
 
 - Ubuntu workflows in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`.github/workflows/release.yml`](.github/workflows/release.yml).
-- Commands use `dvmig.sln` and the .NET 10 SDK only.
+- Commands use `dvmig.slnx` and the .NET 10 SDK only.
 
 ---
 
