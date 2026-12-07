@@ -13,4 +13,4 @@ This derivative **does not** publish `dvmig.XTB` to NuGet.org or ship upstream `
 
 Release notes should mention that builds are based on Daniel Solin's dvmig ([upstream](https://github.com/danielsolin/dvmig)) unless the tag only contains scaffold or docs.
 
-After the .NET 10 upgrade, extend this runbook if CLI publish artefacts are added again.
+Tagged releases set the **CLI** assembly version via MinVer on `dvmig.Cli`; see [VERSIONING.md](../VERSIONING.md). This workflow creates a GitHub Release only (no NuGet or zip artefacts). Extend this runbook if downloadable CLI binaries are added later.

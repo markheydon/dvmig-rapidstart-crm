@@ -17,7 +17,7 @@ src/
 ├── dvmig.Cli/        # Terminal UI (net10.0)
 └── dvmig.Tests/      # Unit tests (net10.0, xUnit v3 / MTP)
 
-docs/                 # CLI guide
+docs/                 # Operator docs (see docs/README.md)
 dvmig.slnx             # Full solution
 Directory.Build.props # Template build policy (warnings as errors)
 Directory.Packages.props # Central package versions

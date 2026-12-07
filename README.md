@@ -23,9 +23,11 @@ See [GOALS.md](GOALS.md) for programme intent and boundaries.
 
 This fork does **not** ship the XrmToolBox plugin or the Dataverse audit-preservation plug-in. Target created-on and modified-on reflect Dataverse defaults after sync.
 
-Guide:
+Documentation:
 
+- [Documentation index](docs/README.md)
 - [CLI guide](docs/CLI-GUIDE.md)
+- [Migration runbook](docs/MIGRATION-RUNBOOK.md)
 
 ## Quick start
 

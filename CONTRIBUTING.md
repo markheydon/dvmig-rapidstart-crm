@@ -4,7 +4,7 @@ Thank you for contributing to dvmig RapidStart CRM.
 
 ## Before you open a pull request
 
-1. Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), and [AGENTS.md](AGENTS.md).
+1. Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), and [AGENTS.md](AGENTS.md). Operator-facing guides live under [docs/README.md](docs/README.md).
 2. Run the local verification commands:
 
 ```bash

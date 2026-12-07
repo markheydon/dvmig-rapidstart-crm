@@ -1,58 +1,78 @@
-# CLI GUIDE
+# CLI guide
 
-<figure>
-  <img src="/assets/img/sync-recommended-run.png" width="400px" />
-</figure>
+**Audience:** Operators and developers running **dvmig.Cli** for the RapidStart CRM derivative on **.NET 10**.
 
-This RapidStart CRM fork is **CLI-only on .NET 10** and does not ship
-upstream-style Windows CLI zips (see [plan/RELEASE.md](../plan/RELEASE.md)).
-Clone the repository and run the CLI from source.
+Engine credit: [**dvmig**](https://github.com/danielsolin/dvmig) by Daniel Solin. This fork is CLI-only and does not ship the XrmToolBox plugin or Dataverse audit-preservation plug-in ([ADR-0001](../adr/adr-0001-net10-cli-only.md)). It also does not publish upstream-style Windows CLI zip artefacts; see [plan/RELEASE.md](../plan/RELEASE.md).
 
-```console
-# Clone this fork (upstream engine: https://github.com/danielsolin/dvmig)
+## Prerequisites
+
+- .NET SDK from [global.json](../global.json).
+- Network access to source and target Dataverse environments.
+
+## Build and run
+
+```bash
 git clone https://github.com/markheydon/dvmig-rapidstart-crm.git
 cd dvmig-rapidstart-crm
 
-# Requires the SDK pinned in global.json
-dotnet build dvmig.slnx -c Release
+dotnet build dvmig.slnx -c Release -warnaserror
 
-# Run
 dotnet run --project src/dvmig.Cli -c Release --no-build
 ```
 
-### Usage
+Optional: use the [Dev Container](../.devcontainer/devcontainer.json) for a preconfigured .NET 10 environment.
 
-When running the app for the first time, start by selecting "Configuration"
-on the main menu to set connection strings for Source and Target environments.
+## First-time configuration
 
-Example connection string:
+1. Start the CLI and choose **Settings**.
+2. Set connection strings for **Source** and **Target**.
+3. Use the in-app connection test before syncing.
 
-```code
-# Will open a login window in your default browser:
+Example OAuth connection string (opens the system default browser):
+
+```text
 AuthType=OAuth;Url=https://<your-instance>.crm.dynamics.com;RedirectUri=http://localhost/;LoginPrompt=Auto;
 ```
 
-You can also test the connection strings in the app to make sure they work.
+Do not commit connection strings or secrets. Keep credentials in local configuration only.
 
-### Main Menu
+## Typical sync flow
 
-**Synchronization (🚀)**
-   - **Sync Recommended:** Synchronizes `Account`, `Contact`, `Task`, `Email`,
-     `PhoneCall` and `Appointment`.
-   - **Sync Selected:** Allows manual entity selection.
-   - **Sync View:** Sync records in a view.
-   - **Re-sync:** Ignores sync state and forces an update of all records.
+<figure>
+  <img src="../assets/img/sync-recommended-run.png" alt="CLI during a sync recommended run" width="400" />
+</figure>
 
-**Maintenance (🛠️)**
-   - **Install dvmig Components:** Installs the `dm_migrationfailure` custom table for sync failure logging.
-   - **Uninstall dvmig Components:** Removes the `dm_migrationfailure` table and related schema. Legacy upstream components (for example `dm_sourcedata` or registered plug-ins) are not removed.
-   - **View Recorded Migration Failures:** Lists failure logs.
+For a programme-oriented checklist, see the [migration runbook](MIGRATION-RUNBOOK.md).
 
-**Data Management (🧪)**
-   - **Generate Sample Data:** Seeds the source environment with mock
-     data.
-   - **Wipe Data (Source/Target):** Purges data from environments.
+## Main menu reference
 
-**Settings**
-   - Define connection strings, max threads for parallelism etc.
+Menu labels match the terminal UI in `dvmig.Cli`.
 
+### Synchronization
+
+- **Sync Recommended:** Syncs non-system entities defined for the programme default set: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`.
+- **Sync Selected:** Choose entities manually.
+- **Sync View:** Sync records from a view (personal and public views).
+- **Re-sync Recommended** / **Re-sync Selected:** Same as above but ignores existing sync state and forces updates.
+
+### Maintenance (target environment)
+
+- **Install DVMig Components:** Provisions the `dm_migrationfailure` table for sync failure logging on the target.
+- **Uninstall DVMig Components:** Removes `dm_migrationfailure` and related schema on the target. Does not remove legacy upstream artefacts (for example `dm_sourcedata` or registered plug-ins).
+- **View Recorded Migration Failures:** Lists logged failures.
+
+### Data Management
+
+- **Generate Sample Data** (source): Seeds mock data on the source environment.
+- **Wipe Data on Target:** Purges data on the **target** only. Destructive; confirm environment and backups first.
+
+### Settings and exit
+
+- **Settings:** Connection strings, parallelism, and related options.
+- **Exit:** Closes the application.
+
+## Further reading
+
+- [Documentation index](README.md)
+- [Upstream dvmig](https://github.com/danielsolin/dvmig) for general engine design and features beyond this fork
+- [SUPPORT.md](../SUPPORT.md) for issue reporting
