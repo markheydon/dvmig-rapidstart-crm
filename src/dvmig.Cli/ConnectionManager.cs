@@ -75,7 +75,9 @@ public class ConnectionManager(ISettingsService settingsService)
             {
                 connStr = PromptConnectionString(
                    direction,
-                   DefaultGuidedCertificateSetup(storedConn)
+                   CertificateConnectionHelper.DefaultToGuidedCertificateSetup(
+                      storedConn
+                   )
                 );
             }
         }
@@ -150,17 +152,6 @@ public class ConnectionManager(ISettingsService settingsService)
         }
 
         return provider;
-    }
-
-    private static bool DefaultGuidedCertificateSetup(string? storedConnectionString)
-    {
-        if (string.IsNullOrEmpty(storedConnectionString))
-            return true;
-
-        return storedConnectionString.Contains(
-           "AuthType=Certificate",
-           StringComparison.OrdinalIgnoreCase
-        );
     }
 
     private static string PromptConnectionString(

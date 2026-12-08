@@ -160,6 +160,17 @@ public static class CertificateConnectionHelper
     }
 
     /// <summary>
+    /// Whether certificate guided setup should be the default CLI prompt.
+    /// </summary>
+    public static bool DefaultToGuidedCertificateSetup(string? connectionString)
+    {
+        if (string.IsNullOrEmpty(connectionString))
+            return true;
+
+        return IsCertificateAuthentication(connectionString);
+    }
+
+    /// <summary>
     /// Applies the environment certificate path to a thumbprint-only connection string.
     /// </summary>
     internal static string ApplyCertificatePathFromEnvironment(

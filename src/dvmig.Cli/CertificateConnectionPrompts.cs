@@ -92,7 +92,7 @@ internal static class CertificateConnectionPrompts
     {
         var useGuided = AnsiConsole.Confirm(
            "Use certificate guided setup?".t(),
-           true
+           CertificateConnectionHelper.DefaultToGuidedCertificateSetup(current)
         );
 
         if (useGuided)
