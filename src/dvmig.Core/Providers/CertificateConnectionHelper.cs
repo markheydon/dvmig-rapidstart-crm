@@ -74,17 +74,28 @@ public static class CertificateConnectionHelper
                "ClientId",
                "AppId"
             );
-            var thumbprint = GetConnectionValue(
-                  effective,
-                  "Thumbprint",
-                  "CertThumbprint"
-               )
-               ?? certificate.Thumbprint;
+            var thumbprintFromString = GetConnectionValue(
+               effective,
+               "Thumbprint",
+               "CertThumbprint"
+            );
+
+            if (!string.IsNullOrWhiteSpace(thumbprintFromString) &&
+                !thumbprintFromString.Equals(
+                   certificate.Thumbprint,
+                   StringComparison.OrdinalIgnoreCase
+                ))
+            {
+                throw new ArgumentException(
+                   "Connection string Thumbprint does not match the loaded " +
+                   "certificate."
+                );
+            }
 
             return new ServiceClient(
                certificate,
                StoreName.My,
-               thumbprint,
+               certificate.Thumbprint,
                new Uri(NormalizeEnvironmentUrl(instanceUrl)),
                useUniqueInstance: false,
                orgDetail: null,

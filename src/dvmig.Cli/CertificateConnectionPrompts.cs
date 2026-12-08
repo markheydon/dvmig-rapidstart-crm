@@ -19,7 +19,10 @@ internal static class CertificateConnectionPrompts
     /// <summary>
     /// Prompts for certificate fields and returns a connection string.
     /// </summary>
-    public static string PromptForConnectionString(ConnectionDirection direction)
+    public static string PromptForConnectionString(
+       ConnectionDirection direction,
+       bool allowSessionPfxPath = true
+    )
     {
         var defaultUrl = direction == ConnectionDirection.Source
            ? Environment.GetEnvironmentVariable(SourceUrlVariable)
@@ -58,7 +61,7 @@ internal static class CertificateConnectionPrompts
                    certPath.Trim() +
                    ";";
         }
-        else
+        else if (allowSessionPfxPath)
         {
             var optionalPath = AnsiConsole.Confirm(
                "Specify a PFX file path for this session?".t(),
@@ -96,7 +99,7 @@ internal static class CertificateConnectionPrompts
         );
 
         if (useGuided)
-            return PromptForConnectionString(direction);
+            return PromptForConnectionString(direction, allowSessionPfxPath: false);
 
         return AnsiConsole.Prompt(
            new TextPrompt<string>("Connection String:".t())
