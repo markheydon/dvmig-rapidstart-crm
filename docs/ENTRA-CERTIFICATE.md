@@ -24,6 +24,18 @@ Create these secret **names** (values are never committed):
 | `dvmig-certificate-path` | `DVMIG_CERTIFICATE_PATH` (optional) |
 | `dvmig-certificate-password` | `DVMIG_CERTIFICATE_PASSWORD` (optional) |
 
+Guided setup in **Settings** prefills URL, client ID, and thumbprint from the `DVMIG_*` variables above when you start the CLI via `sv run`.
+
+Optional overrides for `scripts/entra/` (not stored in `solo-vault.json` by default):
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `DVMIG_CERT_BASENAME` | `dvmig-entra` | `new-certificate.sh` (output file names under `.local/entra/`) |
+| `DVMIG_CERT_YEARS` | `2` | `new-certificate.sh` |
+| `DVMIG_ENTRA_APP_NAME` | `dvmig RapidStart CRM` | `register-app.sh` |
+| `DVMIG_SOURCE_APP_ROLE` | `dvmig Source Reader` | `assign-application-users.sh` |
+| `DVMIG_TARGET_APP_ROLE` | `dvmig Target Writer` | `assign-application-users.sh` |
+
 ## Security roles (create before application users)
 
 Create both roles in each environment (or export from a solution). Names must match the scripts unless you override `DVMIG_SOURCE_APP_ROLE` / `DVMIG_TARGET_APP_ROLE`.
@@ -52,6 +64,8 @@ Files land under `.local/entra/` (gitignored). Store the thumbprint in Key Vault
 az login
 bash scripts/entra/register-app.sh
 ```
+
+The script uploads `.local/entra/dvmig-entra.pem` by default. Pass another public PEM path as the first argument if needed.
 
 Add the printed application ID to Key Vault secret `dvmig-entra-client-id`.
 
@@ -84,7 +98,7 @@ az login
 sv run dotnet run --project src/dvmig.Cli -c Release --no-build
 ```
 
-In **Settings**, use **certificate guided setup** for source and target URLs (prefilled from `DVMIG_*` when present). Saved settings keep thumbprint connection strings without PFX paths; use `DVMIG_CERTIFICATE_PATH` when you need file-based loading.
+In **Settings**, use **certificate guided setup** for source and target URLs. Persisted settings store thumbprint connection strings only (the CLI strips `CertificatePath` before save). At runtime, `DVMIG_CERTIFICATE_PATH` supplies the PFX when the saved string has no path, or import the PFX into the devcontainer store (step 3).
 
 Example persisted connection string:
 

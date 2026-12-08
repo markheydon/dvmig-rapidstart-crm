@@ -27,7 +27,7 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
    dotnet run --project src/dvmig.Cli -c Release --no-build
    ```
 
-3. Run `az login` and start the CLI with `sv run` when using Key Vault secrets. Open **Settings**, configure source and target (certificate guided setup). Test both connections in the app.
+3. Run `az login` and start the CLI with `sv run` when using Key Vault secrets ([Entra certificate guide](ENTRA-CERTIFICATE.md)). Open **Settings**, configure source and target (certificate guided setup), then **Test Connection** for each environment.
 
 4. On the **target**, run **Maintenance → Install DVMig Components** so `dm_migrationfailure` exists for failure logging. The CLI can also install components when you start a sync if validation fails, but pre-flight install is preferable so schema changes are explicit in your change log.
 

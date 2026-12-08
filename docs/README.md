@@ -19,6 +19,7 @@ The migration engine is Daniel Solin's [**dvmig**](https://github.com/danielsoli
 | Document | Audience |
 | --- | --- |
 | [adr/adr-0001-net10-cli-only.md](../adr/adr-0001-net10-cli-only.md) | Accepted platform decision (CLI-only, no plug-in) |
+| [adr/adr-0002-entra-certificate-auth.md](../adr/adr-0002-entra-certificate-auth.md) | Accepted programme connectivity (Entra certificate, application users) |
 | [plan/RELEASE.md](../plan/RELEASE.md) | Maintainer release steps |
 | [SUPPORT.md](../SUPPORT.md) | Where to report issues |
 

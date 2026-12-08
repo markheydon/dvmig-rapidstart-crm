@@ -24,7 +24,7 @@ Optional: use the [Dev Container](../.devcontainer/devcontainer.json) for a prec
 
 ## First-time configuration
 
-Programme operators should use **Entra certificate** authentication ([Entra certificate guide](ENTRA-CERTIFICATE.md)). In the Dev Container:
+Programme operators should use **Entra certificate** authentication ([Entra certificate guide](ENTRA-CERTIFICATE.md), [ADR-0002](../adr/adr-0002-entra-certificate-auth.md)). In the Dev Container:
 
 ```bash
 az login
@@ -32,8 +32,10 @@ sv run dotnet run --project src/dvmig.Cli -c Release --no-build
 ```
 
 1. Start the CLI and choose **Settings**.
-2. Configure **Source** and **Target** with certificate guided setup (or paste a connection string).
-3. Use the in-app connection test before syncing.
+2. Open **Source Connection String** or **Target Connection String**, then **Edit Connection**. Guided setup is the default when the saved string is empty or already uses `AuthType=Certificate`; accept the prompt or paste a full connection string instead.
+3. Choose **Test Connection** in the same submenu before syncing.
+
+`DVMIG_CERTIFICATE_PATH` and `DVMIG_CERTIFICATE_PASSWORD` apply only to certificate authentication connection strings. They are not injected into OAuth or client secret strings.
 
 Example certificate connection string (after PFX import or with `DVMIG_CERTIFICATE_PATH`):
 

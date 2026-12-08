@@ -41,7 +41,7 @@ dotnet build dvmig.slnx -c Release -warnaserror
 dotnet test dvmig.slnx -c Release --no-build
 ```
 
-**Operators** (run the migration CLI after build): see the [CLI guide](docs/CLI-GUIDE.md#build-and-run).
+**Operators** (run the migration CLI after build): see the [CLI guide](docs/CLI-GUIDE.md#build-and-run). Programme environments use [Entra certificate authentication](docs/ENTRA-CERTIFICATE.md) (see [ADR-0002](adr/adr-0002-entra-certificate-auth.md)).
 
 ## Architecture
 

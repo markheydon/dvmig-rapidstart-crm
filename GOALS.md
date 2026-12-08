@@ -3,7 +3,7 @@
 **Project:** dvmig RapidStart CRM (`markheydon/dvmig-rapidstart-crm`)
 **Maintainer:** Mark Heydon
 **Original author (engine):** Daniel Solin ([danielsolin/dvmig](https://github.com/danielsolin/dvmig))
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 
 ---
 
@@ -63,3 +63,4 @@ Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynami
 | --- | --- | --- |
 | 2026-12-07 | Initial goals from csharp-oss-template | New derivative repository |
 | 2026-12-07 | G2 .NET 10 CLI-only upgrade | See ADR-0001 |
+| 2026-12-08 | Entra certificate connectivity documented | See ADR-0002 and `docs/ENTRA-CERTIFICATE.md` |
