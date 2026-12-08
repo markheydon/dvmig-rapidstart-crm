@@ -3,7 +3,9 @@
     "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
     "features": {
         "ghcr.io/devcontainers/features/github-cli:1": {},
+        "ghcr.io/devcontainers/features/azure-cli:1": {},
         "ghcr.io/markheydon/devcontainer-features/dev-agent-tools:1": {},
+        "ghcr.io/markheydon/devcontainer-features/solo-dev-vault:1": {},
         "ghcr.io/markheydon/devcontainer-features/cursor-cli:1": {}
     },
     "mounts": [
@@ -18,8 +20,9 @@
         "memory": "8gb",
         "storage": "16gb"
     },
-    "onCreateCommand": "bash .devcontainer/setup-dotnet-dev-cert.sh && sudo apt-get update && sudo apt-get install -y libnss3-tools",
+    "onCreateCommand": "bash .devcontainer/setup-dotnet-dev-cert.sh && sudo apt-get update && sudo apt-get install -y libnss3-tools && dotnet tool install -g Microsoft.PowerApps.CLI.Tool",
     "remoteEnv": {
+        "PATH": "/home/vscode/.dotnet/tools:${containerEnv:PATH}",
         "SSL_CERT_DIR": "/usr/lib/ssl/certs:/home/vscode/.aspnet/dev-certs/trust",
         "CURSOR_API_KEY": "${localEnv:CURSOR_API_KEY}",
         "GH_TOKEN": "${localEnv:GH_TOKEN}",

@@ -4,7 +4,7 @@ Thank you for contributing to dvmig RapidStart CRM.
 
 ## Before you open a pull request
 
-1. Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md), and [AGENTS.md](AGENTS.md). Operator-facing guides live under [docs/README.md](docs/README.md).
+1. Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md), and [AGENTS.md](AGENTS.md). Operator-facing guides live under [docs/README.md](docs/README.md). The committed [solo-vault.json](solo-vault.json) pins a programme Key Vault; fork or override it for other tenants.
 2. Run the local verification commands:
 
 ```bash

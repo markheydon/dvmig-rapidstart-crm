@@ -24,17 +24,32 @@ Optional: use the [Dev Container](../.devcontainer/devcontainer.json) for a prec
 
 ## First-time configuration
 
-1. Start the CLI and choose **Settings**.
-2. Set connection strings for **Source** and **Target**.
-3. Use the in-app connection test before syncing.
+Programme operators should use **Entra certificate** authentication ([Entra certificate guide](ENTRA-CERTIFICATE.md), [ADR-0002](../adr/adr-0002-entra-certificate-auth.md)). In the Dev Container:
 
-Example OAuth connection string (opens the system default browser):
+```bash
+az login
+sv run dotnet run --project src/dvmig.Cli -c Release --no-build
+```
+
+1. Start the CLI and choose **Settings**.
+2. Open **Source Connection String** or **Target Connection String**, then **Edit Connection**. Guided setup is the default when the saved string is empty or already uses `AuthType=Certificate`; accept the prompt or paste a full connection string instead.
+3. Choose **Test Connection** in the same submenu before syncing.
+
+`DVMIG_CERTIFICATE_PATH` and `DVMIG_CERTIFICATE_PASSWORD` apply only to certificate authentication connection strings. They are not injected into OAuth or client secret strings.
+
+Example certificate connection string (after PFX import or with `DVMIG_CERTIFICATE_PATH`):
+
+```text
+AuthType=Certificate;Url=https://<your-instance>.crm.dynamics.com;ClientId=<app-id>;Thumbprint=<thumbprint>;
+```
+
+Interactive OAuth remains supported for ad hoc use:
 
 ```text
 AuthType=OAuth;Url=https://<your-instance>.crm.dynamics.com;RedirectUri=http://localhost/;LoginPrompt=Auto;
 ```
 
-Do not commit connection strings or secrets. Keep credentials in local configuration only.
+Do not commit connection strings or secrets. Use Key Vault via [solo-vault.json](../solo-vault.json) and `sv run` for local development.
 
 Settings are stored in a local JSON file:
 

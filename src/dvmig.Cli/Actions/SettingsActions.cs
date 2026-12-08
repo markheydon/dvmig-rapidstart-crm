@@ -255,23 +255,25 @@ public class SettingsActions(
                     back = true;
                     break;
                 case ConnectionSettingChoice.EditConn:
-                    var newConn = AnsiConsole.Prompt(
-                       new TextPrompt<string>("Connection String:".t())
-                          .DefaultValue(current)
-                          .HideDefaultValue()
+                    var newConn = CertificateConnectionPrompts.PromptEditConnection(
+                       current,
+                       direction
                     );
 
                     if (!string.IsNullOrWhiteSpace(newConn) &&
                         newConn != current)
                     {
+                        var persisted =
+                           CertificateConnectionHelper.StripCustomKeys(newConn);
+
                         if (direction ==
                            SystemConstants.ConnectionDirection.Source)
-                            settings.SourceConnectionString = newConn;
+                            settings.SourceConnectionString = persisted;
                         else
-                            settings.TargetConnectionString = newConn;
+                            settings.TargetConnectionString = persisted;
 
                         _settingsService.SaveSettings(settings);
-                        current = newConn;
+                        current = persisted;
 
                         AnsiConsole.MarkupLine(
                            $"{SystemConstants.UiMarkup.Green}" +

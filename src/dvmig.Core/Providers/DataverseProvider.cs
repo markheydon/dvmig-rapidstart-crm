@@ -34,8 +34,12 @@ public class DataverseProvider : IDataverseProvider, IDisposable
     /// </param>
     public DataverseProvider(string connectionString)
     {
-        ConnectionString = connectionString;
-        _client = new ServiceClient(connectionString);
+        ConnectionString = CertificateConnectionHelper.StripCustomKeys(
+           connectionString
+        );
+        _client = CertificateConnectionHelper.CreateServiceClient(
+           connectionString
+        );
 
         if (!_client.IsReady)
             throw new InvalidOperationException(

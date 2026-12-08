@@ -13,6 +13,12 @@ public class StringMaskerTests
        "ServiceUri=https://test.crm4.dynamics.com/;Token=abc",
        "ServiceUri=https://test.crm4.dynamics.com/;Token=********"
     )]
+    [InlineData(
+       "AuthType=Certificate;CertificatePath=/home/vscode/.local/x.pfx;" +
+       "Url=https://contoso.crm.dynamics.com",
+       "AuthType=Certificate;CertificatePath=********;" +
+       "Url=https://contoso.crm.dynamics.com"
+    )]
     public void MaskConnectionString_ReturnsMaskedString(
        string input,
        string expected
