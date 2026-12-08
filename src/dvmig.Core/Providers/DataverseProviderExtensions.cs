@@ -22,8 +22,27 @@ public static class DataverseProviderExtensions
     /// </summary>
     /// <param name="ex">The exception to check.</param>
     /// <returns>True if it is a "Not Found" exception.</returns>
+    private const int ObjectDoesNotExistErrorCode = unchecked((int)0x80040217);
+
     public static bool IsNotFoundException(this Exception ex)
     {
+        for (var current = ex; current != null; current = current.InnerException)
+        {
+            if (IsNotFoundFault(current))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsNotFoundFault(Exception ex)
+    {
+        if (ex is FaultException<OrganizationServiceFault> organizationFault &&
+            organizationFault.Detail?.ErrorCode == ObjectDoesNotExistErrorCode)
+        {
+            return true;
+        }
+
         if (ex is not FaultException faultEx)
             return false;
 
@@ -34,7 +53,8 @@ public static class DataverseProviderExtensions
                faultEx.Message.Contains(
                   SystemConstants.ErrorKeywords.DoesNotExist,
                   comparison
-               );
+               ) ||
+               faultEx.Message.Contains("Could not find an entity", comparison);
     }
 
     /// <summary>

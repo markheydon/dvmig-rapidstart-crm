@@ -30,11 +30,11 @@ public class SyncActions(
        bool forceResync = false
     )
     {
-        var (source, target, engine, userResolver, _) =
+        var (source, target, engine, userResolver, syncEntityService) =
            await SetupSyncEngineAsync();
 
         if (source == null || target == null || engine == null ||
-           userResolver == null)
+           userResolver == null || syncEntityService == null)
             return;
 
         var selectedEntities = await CliUI.SelectEntitiesAsync(
@@ -62,6 +62,7 @@ public class SyncActions(
            engine,
            source,
            target,
+           syncEntityService,
            selectedEntities,
            forceResync,
            ct
@@ -145,6 +146,7 @@ public class SyncActions(
                engine,
                source,
                target,
+               syncEntityService,
                selectedEntities,
                forceResync,
                ct,
@@ -165,11 +167,11 @@ public class SyncActions(
        bool forceResync = false
     )
     {
-        var (source, target, engine, userResolver, _) =
+        var (source, target, engine, userResolver, syncEntityService) =
            await SetupSyncEngineAsync();
 
         if (source == null || target == null || engine == null ||
-           userResolver == null)
+           userResolver == null || syncEntityService == null)
             return;
 
         var recommendedEntities = SyncSettings.RecommendedEntities.ToList();
@@ -187,6 +189,7 @@ public class SyncActions(
            engine,
            source,
            target,
+           syncEntityService,
            recommendedEntities,
            forceResync,
            ct
@@ -302,6 +305,15 @@ public class SyncActions(
 
         AnsiConsole.WriteLine();
 
+        AnsiConsole.MarkupLine(
+           $"{UiMarkup.Grey}" +
+           "Only records with statecode Active/Open (0) are included " +
+           "when the entity supports state." +
+           "[/]"
+        );
+
+        AnsiConsole.WriteLine();
+
         if (!AnsiConsole.Confirm(
            $"{"Proceed with this {0} plan?".t(title)}", true
         ))
@@ -318,6 +330,7 @@ public class SyncActions(
        ISyncEngine engine,
        IDataverseProvider source,
        IDataverseProvider target,
+       IEntityService syncEntityService,
        List<string> entities,
        bool forceResync,
        CancellationToken ct,
@@ -365,9 +378,34 @@ public class SyncActions(
                          ? customQuery
                          : null;
 
+                          var options = new SyncOptions
+                          {
+                              StripMissingDependencies = true,
+                              AutoCreateRelatedRecords =
+                            SettingsService.LoadSettings()
+                               .AutoCreateRelatedRecords,
+                              MaxDegreeOfParallelism = maxThreads,
+                              ForceResync = forceResync,
+                              PreserveAuditData = true,
+                              MigrateOpenRecordsOnly = true
+                          };
+
+                          var sourceCountQuery = query != null
+                         ? await syncEntityService.BuildEntitySyncQueryAsync(
+                            logicalName,
+                            options,
+                            query,
+                            ct
+                         )
+                         : await syncEntityService.BuildPreflightQueryAsync(
+                            logicalName,
+                            options,
+                            ct
+                         );
+
                           var sourceCountTask = source.GetRecordCountAsync(
                          logicalName,
-                         query,
+                         sourceCountQuery,
                          ct
                       );
 
@@ -421,17 +459,6 @@ public class SyncActions(
                          totalCount,
                          initialProcessed
                       );
-
-                          var options = new SyncOptions
-                          {
-                              StripMissingDependencies = true,
-                              AutoCreateRelatedRecords =
-                            SettingsService.LoadSettings()
-                               .AutoCreateRelatedRecords,
-                              MaxDegreeOfParallelism = maxThreads,
-                              ForceResync = forceResync,
-                              PreserveAuditData = true
-                          };
 
                           Logger.AttachProgress(
                          new Progress<string>(

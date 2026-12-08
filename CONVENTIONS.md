@@ -15,6 +15,7 @@ When in doubt, follow this file. Significant architecture changes need an ADR.
 src/
 ├── dvmig.Core/       # Migration engine (net10.0)
 ├── dvmig.Cli/        # Terminal UI (net10.0)
+├── dvmig.SyncProbe/  # Operator diagnostics harness (net10.0); not programme release surface
 └── dvmig.Tests/      # Unit tests (net10.0, xUnit v3 / MTP)
 
 docs/                 # Operator docs (see docs/README.md)
@@ -31,6 +32,7 @@ Directory.Packages.props # Central package versions
 | --- | --- | --- |
 | dvmig.Core | `net10.0` | |
 | dvmig.Cli | `net10.0` | |
+| dvmig.SyncProbe | `net10.0` | Diagnostics only |
 | dvmig.Tests | `net10.0` | |
 
 SDK: .NET 10 pinned in `global.json` (`rollForward: latestPatch`). Tests use Microsoft.Testing.Platform via `global.json` `test.runner`.

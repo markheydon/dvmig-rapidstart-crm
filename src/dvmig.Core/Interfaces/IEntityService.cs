@@ -51,8 +51,8 @@ public interface IEntityService
     #region Metadata & Querying
 
     /// <summary>
-    /// Retrieves metadata for a specific entity type, using a cache 
-    /// if possible.
+    /// Retrieves target environment metadata for a specific entity type,
+    /// using a cache if possible.
     /// </summary>
     Task<EntityMetadata?> GetMetadataAsync(
        string entityLogicalName,
@@ -60,11 +60,40 @@ public interface IEntityService
     );
 
     /// <summary>
-    /// Generates a ColumnSet containing only the attributes that are valid
-    /// to retrieve for synchronization.
+    /// Generates a ColumnSet of attributes to retrieve from the source
+    /// environment during synchronization.
     /// </summary>
     Task<ColumnSet> GetValidColumnsAsync(
        string logicalName,
+       CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Retrieves source environment metadata for a specific entity type,
+    /// using a cache if possible.
+    /// </summary>
+    Task<EntityMetadata?> GetSourceMetadataAsync(
+       string entityLogicalName,
+       CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Builds a sync query with source columns and programme open-record
+    /// filters applied.
+    /// </summary>
+    Task<QueryExpression> BuildEntitySyncQueryAsync(
+       string logicalName,
+       SyncOptions options,
+       QueryExpression? baseQuery = null,
+       CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Builds an id-only query with the same open-record filters used for sync.
+    /// </summary>
+    Task<QueryExpression> BuildPreflightQueryAsync(
+       string logicalName,
+       SyncOptions options,
        CancellationToken ct = default
     );
 

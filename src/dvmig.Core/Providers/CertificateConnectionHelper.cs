@@ -97,7 +97,7 @@ public static class CertificateConnectionHelper
                StoreName.My,
                certificate.Thumbprint,
                new Uri(NormalizeEnvironmentUrl(instanceUrl)),
-               useUniqueInstance: false,
+               useUniqueInstance: true,
                orgDetail: null,
                clientId: clientId.Trim(),
                redirectUri: new Uri("http://localhost")

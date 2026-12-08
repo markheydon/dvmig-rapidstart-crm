@@ -41,9 +41,15 @@ public class SyncEngineTests
            Arg.Any<CancellationToken>()
         ).Returns(defaultMetadata);
 
+        _source.GetEntityMetadataAsync(
+           Arg.Any<string>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(defaultMetadata);
+
         var entityService = new EntityService(
            _logger,
-           _target
+           _target,
+           _source
         );
         var syncStateService = new SyncStateService();
 

@@ -47,7 +47,32 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
 
 ## Programme-specific steps
 
-Entity mappings, cutover windows, validation queries, and sign-off criteria for the RapidStart programme are **not** fully captured in this public repository yet ([GOALS.md](../GOALS.md) G3). Extend this section in-repo as programme decisions land, or link to approved external runbook material from your issue tracker.
+See [GOALS.md](../GOALS.md) for full programme scope. Summary for operators:
+
+### Environments
+
+| Role | Footprint |
+| --- | --- |
+| **Source** | RapidStart CRM on Dataverse (no full D365 Sales product-catalog footprint). |
+| **Target** | Intended end state: RapidStart CRM plus **Dynamics 365 Sales** and **Customer Service**. |
+
+The source attribute set is usually smaller than the target. Sync retrieves from the source; target-only fields may stay empty until set in the target apps.
+
+### Data in scope
+
+- Migrate only **open** records at cutover for **every** synced table (`statecode` 0 where the entity supports state).
+- **Inactive**, **deactivated**, and closed historical rows are **out of scope** on all entities.
+- Sign off using **in-scope** counts (active/open views or filtered queries), not raw org totals.
+
+### Re-runs
+
+A second sync with `ForceResync` off skips rows whose ids already exist on the target. Progress counters reflect **attempted** rows only, not every source id. Use **Re-sync** only when you intend to force updates.
+
+### Diagnostics
+
+Use [Account sync probe](SYNC-PROBE.md) to rehearse a single entity without the full CLI UI. Source preflight counts in the probe match the open-only sync filter.
+
+Entity mappings, cutover windows, validation queries, and formal sign-off criteria beyond the above are tracked under [GOALS.md](../GOALS.md) G3. Extend this section or link to approved external runbook material as programme decisions land.
 
 ## Data management (non-production only)
 

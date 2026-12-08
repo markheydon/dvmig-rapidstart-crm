@@ -36,7 +36,8 @@ public class CircularDependencyTests
 
         var entityService = new EntityService(
            _logger,
-           _target
+           _target,
+           _source
         );
         _syncStateService = new SyncStateService();
 

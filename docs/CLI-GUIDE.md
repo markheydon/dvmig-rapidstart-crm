@@ -86,7 +86,9 @@ Before sync, the CLI validates that the target has the `dm_migrationfailure` sch
 
 - **Sync Recommended:** Syncs non-system entities defined for the programme default set: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`.
 - **Sync Selected:** Choose entities manually.
-- **Sync View:** Sync records from a view (personal and public views).
+- **Sync View:** Sync records from a view (personal and public views). View filters are combined with the programme default **open-only** rule (`statecode` 0 when the entity supports state). Use views for extra constraints; historic inactive rows remain out of scope per [GOALS.md](../GOALS.md).
+
+By default, sync reads attributes from the **source** schema and applies records to the **target** schema. Only **open** rows are included (`SyncOptions.MigrateOpenRecordsOnly`, default on). The sync plan screen states this rule before you confirm.
 - **Re-sync Recommended** / **Re-sync Selected:** Same as above but ignores existing sync state and forces updates.
 
 ### Maintenance (target environment)

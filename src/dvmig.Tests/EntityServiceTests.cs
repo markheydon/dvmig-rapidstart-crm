@@ -62,6 +62,39 @@ public class EntityServiceTests
     }
 
     [Fact]
+    public async Task GetValidColumnsAsync_UsesSourceSchema_NotTargetOnlyAttributes()
+    {
+        const string salesOnlyAttribute = "defaultpricelevelid";
+
+        var source = Substitute.For<IDataverseProvider>();
+        source.GetEntityMetadataAsync(
+           "account",
+           Arg.Any<CancellationToken>()
+        ).Returns(CreateAccountMetadata(includeSalesOnlyAttribute: false));
+
+        var target = Substitute.For<IDataverseProvider>();
+        target.GetEntityMetadataAsync(
+           "account",
+           Arg.Any<CancellationToken>()
+        ).Returns(CreateAccountMetadata(includeSalesOnlyAttribute: true));
+
+        var service = new EntityService(
+           Substitute.For<ILogger>(),
+           target,
+           source
+        );
+
+        var columnSet = await service.GetValidColumnsAsync(
+           "account",
+           TestContext.Current.CancellationToken
+        );
+
+        Assert.NotNull(columnSet.Columns);
+        Assert.Contains("name", columnSet.Columns);
+        Assert.DoesNotContain(salesOnlyAttribute, columnSet.Columns);
+    }
+
+    [Fact]
     public async Task GetMigrationEntitiesAsync_CanReturnAllEntities()
     {
         var provider = CreateProvider(
@@ -105,6 +138,47 @@ public class EntityServiceTests
            .Returns(response);
 
         return provider;
+    }
+
+    private static EntityMetadata CreateAccountMetadata(bool includeSalesOnlyAttribute)
+    {
+        var attributes = new List<AttributeMetadata>
+        {
+            CreateSyncableAttribute("accountid"),
+            CreateSyncableAttribute("name")
+        };
+
+        if (includeSalesOnlyAttribute)
+            attributes.Add(CreateSyncableAttribute("defaultpricelevelid"));
+
+        var metadata = new EntityMetadata
+        {
+            LogicalName = "account"
+        };
+
+        SetMetadataProperty(metadata, nameof(EntityMetadata.PrimaryIdAttribute), "accountid");
+        SetMetadataProperty(metadata, nameof(EntityMetadata.PrimaryNameAttribute), "name");
+        typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
+           metadata,
+           attributes.ToArray()
+        );
+
+        return metadata;
+    }
+
+    private static StringAttributeMetadata CreateSyncableAttribute(string logicalName)
+    {
+        var attribute = new StringAttributeMetadata
+        {
+            LogicalName = logicalName
+        };
+
+        SetMetadataProperty(attribute, nameof(AttributeMetadata.IsLogical), false);
+        SetMetadataProperty(attribute, nameof(AttributeMetadata.IsValidForRead), true);
+        SetMetadataProperty(attribute, nameof(AttributeMetadata.IsValidForCreate), true);
+        SetMetadataProperty(attribute, nameof(AttributeMetadata.IsValidForUpdate), true);
+
+        return attribute;
     }
 
     private static EntityMetadata CreateMetadata(
@@ -157,12 +231,24 @@ public class EntityServiceTests
     }
 
     private static void SetMetadataProperty(
-       EntityMetadata metadata,
+       object metadata,
        string propertyName,
        bool value
     )
     {
-        typeof(EntityMetadata).GetProperty(propertyName)?.SetValue(
+        metadata.GetType().GetProperty(propertyName)?.SetValue(
+           metadata,
+           value
+        );
+    }
+
+    private static void SetMetadataProperty(
+       object metadata,
+       string propertyName,
+       string value
+    )
+    {
+        metadata.GetType().GetProperty(propertyName)?.SetValue(
            metadata,
            value
         );

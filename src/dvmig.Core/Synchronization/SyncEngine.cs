@@ -84,15 +84,12 @@ public class SyncEngine : ISyncEngine
     {
         await InitializeEntitySyncAsync(logicalName, ct);
 
-        var columns = await _entityService.GetValidColumnsAsync(
+        var syncQuery = await _entityService.BuildEntitySyncQueryAsync(
            logicalName,
+           options,
+           query,
            ct
         );
-
-        var syncQuery = query ?? new QueryExpression(logicalName)
-        {
-            ColumnSet = columns
-        };
 
         syncQuery.PageInfo = new PagingInfo
         {

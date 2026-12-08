@@ -14,6 +14,7 @@ The migration engine is Daniel Solin's [**dvmig**](https://github.com/danielsoli
 | [Entra certificate guide](ENTRA-CERTIFICATE.md) | How-to | App registration, Key Vault, and certificate auth |
 | [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md) | How-to | Target `dm_migrationfailure` schema before first sync (certificate Dev Container) |
 | [Migration runbook](MIGRATION-RUNBOOK.md) | How-to | Repeatable programme sync workflow (high level) |
+| [Account sync probe](SYNC-PROBE.md) | How-to | Debug harness for single-table account sync (overlap and skip diagnosis) |
 
 ## Related material
 

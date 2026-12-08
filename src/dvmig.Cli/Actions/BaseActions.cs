@@ -92,9 +92,8 @@ public abstract class BaseActions
         var userResolver = ConnectionManager.UserResolver;
         var syncStateService = new SyncStateService();
 
-        // We create a fresh EntityService for this sync run that's bound 
-        // to the current target for metadata caching.
-        var syncEntityService = new EntityService(Logger, target);
+        // Target metadata for writes; source metadata for retrieve columns.
+        var syncEntityService = new EntityService(Logger, target, source);
 
         var engine = new SyncEngine(
            source,

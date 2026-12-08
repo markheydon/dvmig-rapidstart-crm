@@ -17,8 +17,12 @@ public class EntityService : IEntityService
 {
     private readonly ILogger _logger;
     private readonly IDataverseProvider? _target;
+    private readonly IDataverseProvider? _source;
 
-    private readonly ConcurrentDictionary<string, EntityMetadata> _metaCache =
+    private readonly ConcurrentDictionary<string, EntityMetadata> _targetMetaCache =
+       new ConcurrentDictionary<string, EntityMetadata>();
+
+    private readonly ConcurrentDictionary<string, EntityMetadata> _sourceMetaCache =
        new ConcurrentDictionary<string, EntityMetadata>();
 
     /// <summary>
@@ -26,12 +30,20 @@ public class EntityService : IEntityService
     /// </summary>
     /// <param name="logger">The logger instance.</param>
     /// <param name="target">
-    /// Optional target provider for cached metadata operations.
+    /// Optional target provider for metadata used when preparing writes.
     /// </param>
-    public EntityService(ILogger logger, IDataverseProvider? target = null)
+    /// <param name="source">
+    /// Optional source provider for metadata used when building retrieve columns.
+    /// </param>
+    public EntityService(
+       ILogger logger,
+       IDataverseProvider? target = null,
+       IDataverseProvider? source = null
+    )
     {
         _logger = logger;
         _target = target;
+        _source = source;
     }
 
     #region IEntityService Implementation (Preparation)
@@ -249,7 +261,7 @@ public class EntityService : IEntityService
        CancellationToken ct = default
     )
     {
-        if (_metaCache.TryGetValue(entityLogicalName, out var meta))
+        if (_targetMetaCache.TryGetValue(entityLogicalName, out var meta))
             return meta;
 
         if (_target == null)
@@ -263,7 +275,7 @@ public class EntityService : IEntityService
                .GetEntityMetadataAsync(entityLogicalName, ct);
 
             if (newMeta != null)
-                _metaCache[entityLogicalName] = newMeta;
+                _targetMetaCache[entityLogicalName] = newMeta;
 
             return newMeta;
         }
@@ -285,7 +297,7 @@ public class EntityService : IEntityService
        CancellationToken ct = default
     )
     {
-        var meta = await GetMetadataAsync(logicalName, ct);
+        var meta = await GetSourceMetadataAsync(logicalName, ct);
 
         if (meta == null || meta.Attributes == null)
             return new ColumnSet(true);
@@ -330,6 +342,86 @@ public class EntityService : IEntityService
         );
 
         return new ColumnSet(attributes);
+    }
+
+    /// <inheritdoc />
+    public async Task<QueryExpression> BuildEntitySyncQueryAsync(
+       string logicalName,
+       SyncOptions options,
+       QueryExpression? baseQuery = null,
+       CancellationToken ct = default
+    )
+    {
+        var columns = await GetValidColumnsAsync(logicalName, ct);
+        var sourceMeta = await GetSourceMetadataAsync(logicalName, ct);
+
+        var query = baseQuery ?? new QueryExpression(logicalName);
+
+        if (!string.Equals(
+               query.EntityName,
+               logicalName,
+               StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+               $"Query entity name {query.EntityName} does not match {logicalName}.",
+               nameof(baseQuery)
+            );
+        }
+
+        query.ColumnSet = columns;
+        SyncQueryBuilder.ApplyOpenRecordsFilter(query, sourceMeta, options);
+
+        return query;
+    }
+
+    /// <inheritdoc />
+    public async Task<QueryExpression> BuildPreflightQueryAsync(
+       string logicalName,
+       SyncOptions options,
+       CancellationToken ct = default
+    )
+    {
+        var sourceMeta = await GetSourceMetadataAsync(logicalName, ct);
+        var query = SyncQueryBuilder.CreateIdOnlyQuery(logicalName);
+        SyncQueryBuilder.ApplyOpenRecordsFilter(query, sourceMeta, options);
+
+        return query;
+    }
+
+    /// <inheritdoc />
+    public async Task<EntityMetadata?> GetSourceMetadataAsync(
+       string entityLogicalName,
+       CancellationToken ct = default
+    )
+    {
+        if (_sourceMetaCache.TryGetValue(entityLogicalName, out var meta))
+            return meta;
+
+        if (_source == null)
+            throw new InvalidOperationException(
+               "Source provider is required to build retrieve columns for sync."
+            );
+
+        try
+        {
+            var newMeta = await _source
+               .GetEntityMetadataAsync(entityLogicalName, ct);
+
+            if (newMeta != null)
+                _sourceMetaCache[entityLogicalName] = newMeta;
+
+            return newMeta;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(
+               "Could not fetch source metadata for {Entity}: {Msg}",
+               entityLogicalName,
+               ex.Message
+            );
+
+            return null;
+        }
     }
 
     /// <inheritdoc />
@@ -445,7 +537,8 @@ public class EntityService : IEntityService
     /// <inheritdoc />
     public void ClearMetadataCache()
     {
-        _metaCache.Clear();
+        _targetMetaCache.Clear();
+        _sourceMetaCache.Clear();
     }
 
     #endregion
