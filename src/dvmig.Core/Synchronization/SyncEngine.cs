@@ -70,7 +70,7 @@ public class SyncEngine : ISyncEngine
            ct
         );
 
-        _syncStateService.InitializeSyncedIds(ids);
+        _syncStateService.SeedExistingTargetIds(logicalName, ids);
     }
 
     /// <inheritdoc />
@@ -84,15 +84,12 @@ public class SyncEngine : ISyncEngine
     {
         await InitializeEntitySyncAsync(logicalName, ct);
 
-        var columns = await _entityService.GetValidColumnsAsync(
+        var syncQuery = await _entityService.BuildEntitySyncQueryAsync(
            logicalName,
+           options,
+           query,
            ct
         );
-
-        var syncQuery = query ?? new QueryExpression(logicalName)
-        {
-            ColumnSet = columns
-        };
 
         syncQuery.PageInfo = new PagingInfo
         {
@@ -266,97 +263,30 @@ public class SyncEngine : ISyncEngine
     }
 
     /// <inheritdoc />
-    public async Task<List<MigrationFailureRecord>> GetFailuresAsync(
+    public Task<List<MigrationFailureRecord>> GetFailuresAsync(
        IDataverseProvider target,
        string? entityLogicalName = null,
        CT ct = default
-    )
-    {
-        var query = new QueryExpression(
-           MigrationFailure.EntityLogicalName
-        )
-        {
-            ColumnSet = new ColumnSet(
-              MigrationFailure.SourceId,
-              MigrationFailure.EntityLogicalNameAttr,
-              MigrationFailure.ErrorMessage,
-              MigrationFailure.Timestamp
-           )
-        };
-
-        if (!string.IsNullOrEmpty(entityLogicalName))
-            query.Criteria.AddCondition(
-               MigrationFailure.EntityLogicalNameAttr,
-               ConditionOperator.Equal,
-               entityLogicalName
-            );
-
-        query.AddOrder(
-           MigrationFailure.Timestamp,
-           OrderType.Ascending
-        );
-
-        var result = await target.RetrieveMultipleAsync(query, ct);
-
-        return result.Entities
-           .Select(e => new MigrationFailureRecord
-           {
-               Id = e.Id,
-               EntityLogicalName = e.GetAttributeValue<string>(
-                 MigrationFailure.EntityLogicalNameAttr
-              ) ?? MigrationFailure.NotAvailable,
-               SourceId = e.GetAttributeValue<string>(
-                 MigrationFailure.SourceId
-              ) ?? MigrationFailure.NotAvailable,
-               ErrorMessage = e.GetAttributeValue<string>(
-                 MigrationFailure.ErrorMessage
-              ) ?? MigrationFailure.NotAvailable,
-               TimestampUtc = e.GetAttributeValue<DateTime>(
-                 MigrationFailure.Timestamp
-              )
-           })
-           .ToList();
-    }
-
-    /// <inheritdoc />
-    public async Task ClearFailuresAsync(
-       IDataverseProvider target,
-       CT ct = default
-    )
-    {
-        var query = new QueryExpression(
-           MigrationFailure.EntityLogicalName
-        )
-        {
-            ColumnSet = new ColumnSet(false)
-        };
-
-        var result = await target.RetrieveMultipleAsync(query, ct);
-
-        foreach (var entity in result.Entities)
-        {
-            ct.ThrowIfCancellationRequested();
-            await target.DeleteAsync(
-               MigrationFailure.EntityLogicalName,
-               entity.Id,
-               ct
-            );
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<bool> IsFailureLoggingInitializedAsync(
-       IDataverseProvider target,
-       CT ct = default
-    )
-    {
-        var meta = await target.GetEntityMetadataAsync(
-           MigrationFailure.EntityLogicalName,
+    ) =>
+        Provisioning.MigrationFailureLog.GetFailuresAsync(
+           target,
+           entityLogicalName,
            ct
         );
 
-        return Provisioning.MigrationFailureSchema.IsReady(meta);
-    }
+    /// <inheritdoc />
+    public Task ClearFailuresAsync(
+       IDataverseProvider target,
+       CT ct = default
+    ) =>
+        Provisioning.MigrationFailureLog.ClearAsync(target, ct);
+
+    /// <inheritdoc />
+    public Task<bool> IsFailureLoggingInitializedAsync(
+       IDataverseProvider target,
+       CT ct = default
+    ) =>
+        Provisioning.MigrationFailureLog.IsInitializedAsync(target, ct);
 
     /// <inheritdoc />
     public async Task<Guid?> FindExistingOnTargetAsync(
@@ -454,6 +384,21 @@ public class SyncEngine : ISyncEngine
                false,
                FormatFailureMessage("Attribute stripping failed", ex)
             );
+        }
+
+        if (options.StripMissingDependencies &&
+            (msg.Contains(ErrorKeywords.MissingPrivilege) ||
+             msg.Contains(ErrorKeywords.Privilege, StringComparison.Ordinal)))
+        {
+            var success = await StripRegardingObjectAndRetryAsync(
+               entity,
+               sourceEntity,
+               options,
+               ct
+            );
+
+            if (success)
+                return (true, string.Empty);
         }
 
         _logger.Error(
@@ -875,7 +820,20 @@ public class SyncEngine : ISyncEngine
 
         _logger.Information("Resolving missing dependency: {0}", depKey);
 
-        var record = await _source.RetrieveAsync(type, id, null, ct);
+        Entity? record = null;
+
+        try
+        {
+            record = await _source.RetrieveAsync(type, id, null, ct);
+        }
+        catch (Exception retrieveEx)
+        {
+            _logger.Warning(
+               "Could not retrieve dependency {Key} from source: {Msg}",
+               depKey,
+               retrieveEx.GetBaseException().Message
+            );
+        }
 
         if (record != null)
         {
@@ -935,6 +893,35 @@ public class SyncEngine : ISyncEngine
 
         var sourceRetry = EntityHelper.Clone(sourceParent);
         sourceRetry.Attributes.Remove(attr);
+
+        return (await SyncRecordAsync(
+           sourceRetry,
+           options.CloneWithForceResync(),
+           ct
+        )).Success;
+    }
+
+    private async Task<bool> StripRegardingObjectAndRetryAsync(
+       Entity entity,
+       Entity sourceEntity,
+       SyncOptions options,
+       CT ct
+    )
+    {
+        if (!entity.Attributes.ContainsKey(DataverseAttributes.RegardingObjectId))
+            return false;
+
+        _logger.Warning(
+           "Stripping activity regardingobjectid for {Key}:{Id} after " +
+           "privilege or regarding validation failure.",
+           entity.LogicalName,
+           entity.Id
+        );
+
+        entity.Attributes.Remove(DataverseAttributes.RegardingObjectId);
+
+        var sourceRetry = EntityHelper.Clone(sourceEntity);
+        sourceRetry.Attributes.Remove(DataverseAttributes.RegardingObjectId);
 
         return (await SyncRecordAsync(
            sourceRetry,

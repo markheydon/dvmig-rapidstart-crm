@@ -38,6 +38,12 @@ public class SyncOptions
     public bool ForceResync { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether to sync only open records
+    /// (source <c>statecode</c> 0) when the entity supports state.
+    /// </summary>
+    public bool MigrateOpenRecordsOnly { get; set; } = true;
+
+    /// <summary>
     /// Creates a copy of the current options with ForceResync set to true.
     /// </summary>
     public SyncOptions CloneWithForceResync()
@@ -48,6 +54,7 @@ public class SyncOptions
             StripMissingDependencies = StripMissingDependencies,
             AutoCreateRelatedRecords = AutoCreateRelatedRecords,
             MaxDegreeOfParallelism = MaxDegreeOfParallelism,
+            MigrateOpenRecordsOnly = MigrateOpenRecordsOnly,
             ForceResync = true
         };
     }

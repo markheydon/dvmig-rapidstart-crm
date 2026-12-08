@@ -38,12 +38,7 @@ public class EnvironmentService(ILogger logger)
     {
         try
         {
-            var failureMeta = await target.GetEntityMetadataAsync(
-               MigrationFailure.EntityLogicalName,
-               ct
-            );
-
-            return MigrationFailureSchema.IsReady(failureMeta);
+            return await MigrationFailureLog.IsInitializedAsync(target, ct);
         }
         catch
         {

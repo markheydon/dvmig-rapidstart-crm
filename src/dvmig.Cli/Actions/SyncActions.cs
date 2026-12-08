@@ -30,11 +30,11 @@ public class SyncActions(
        bool forceResync = false
     )
     {
-        var (source, target, engine, userResolver, _) =
+        var (source, target, engine, userResolver, syncEntityService) =
            await SetupSyncEngineAsync();
 
         if (source == null || target == null || engine == null ||
-           userResolver == null)
+           userResolver == null || syncEntityService == null)
             return;
 
         var selectedEntities = await CliUI.SelectEntitiesAsync(
@@ -62,6 +62,7 @@ public class SyncActions(
            engine,
            source,
            target,
+           syncEntityService,
            selectedEntities,
            forceResync,
            ct
@@ -145,6 +146,7 @@ public class SyncActions(
                engine,
                source,
                target,
+               syncEntityService,
                selectedEntities,
                forceResync,
                ct,
@@ -165,11 +167,11 @@ public class SyncActions(
        bool forceResync = false
     )
     {
-        var (source, target, engine, userResolver, _) =
+        var (source, target, engine, userResolver, syncEntityService) =
            await SetupSyncEngineAsync();
 
         if (source == null || target == null || engine == null ||
-           userResolver == null)
+           userResolver == null || syncEntityService == null)
             return;
 
         var recommendedEntities = SyncSettings.RecommendedEntities.ToList();
@@ -187,6 +189,7 @@ public class SyncActions(
            engine,
            source,
            target,
+           syncEntityService,
            recommendedEntities,
            forceResync,
            ct
@@ -302,6 +305,15 @@ public class SyncActions(
 
         AnsiConsole.WriteLine();
 
+        AnsiConsole.MarkupLine(
+           $"{UiMarkup.Grey}" +
+           "Only records with statecode Active/Open (0) are included " +
+           "when the entity supports state." +
+           "[/]"
+        );
+
+        AnsiConsole.WriteLine();
+
         if (!AnsiConsole.Confirm(
            $"{"Proceed with this {0} plan?".t(title)}", true
         ))
@@ -318,6 +330,7 @@ public class SyncActions(
        ISyncEngine engine,
        IDataverseProvider source,
        IDataverseProvider target,
+       IEntityService syncEntityService,
        List<string> entities,
        bool forceResync,
        CancellationToken ct,
@@ -365,24 +378,38 @@ public class SyncActions(
                          ? customQuery
                          : null;
 
-                          var sourceCountTask = source.GetRecordCountAsync(
-                         logicalName,
-                         query,
-                         ct
-                      );
+                          var options = new SyncOptions
+                          {
+                              StripMissingDependencies = true,
+                              AutoCreateRelatedRecords =
+                            SettingsService.LoadSettings()
+                               .AutoCreateRelatedRecords,
+                              MaxDegreeOfParallelism = maxThreads,
+                              ForceResync = forceResync,
+                              PreserveAuditData = true,
+                              MigrateOpenRecordsOnly = true
+                          };
 
-                          var targetCountTask = forceResync
-                         ? Task.FromResult(0L)
-                         : target.GetRecordCountAsync(
+                          var sourceCountQuery = query != null
+                         ? await syncEntityService.BuildEntitySyncQueryAsync(
                             logicalName,
-                            null,
+                            options,
+                            query,
+                            ct
+                         )
+                         : await syncEntityService.BuildPreflightQueryAsync(
+                            logicalName,
+                            options,
                             ct
                          );
 
-                          await Task.WhenAll(sourceCountTask, targetCountTask);
+                          var sourceCountTask = source.GetRecordCountAsync(
+                         logicalName,
+                         sourceCountQuery,
+                         ct
+                      );
 
                           var totalCount = await sourceCountTask;
-                          var targetCount = await targetCountTask;
 
                           if (totalCount == 0)
                           {
@@ -395,18 +422,11 @@ public class SyncActions(
                               continue;
                           }
 
-                          var initialProcessed = (int)Math.Min(
-                         totalCount,
-                         targetCount
-                      );
-
                           var task = ctx.AddTask(
                          "Initializing...".t(),
                          true,
                          totalCount
                       );
-
-                          task.Value = initialProcessed;
 
                           //var actionTitle = forceResync
                           //   ? "Re-syncing".t()
@@ -419,19 +439,8 @@ public class SyncActions(
                          actionTitle,
                          displayName,
                          totalCount,
-                         initialProcessed
+                         initialProcessed: 0
                       );
-
-                          var options = new SyncOptions
-                          {
-                              StripMissingDependencies = true,
-                              AutoCreateRelatedRecords =
-                            SettingsService.LoadSettings()
-                               .AutoCreateRelatedRecords,
-                              MaxDegreeOfParallelism = maxThreads,
-                              ForceResync = forceResync,
-                              PreserveAuditData = true
-                          };
 
                           Logger.AttachProgress(
                          new Progress<string>(

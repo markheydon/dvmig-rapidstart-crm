@@ -12,6 +12,13 @@ public interface ISyncStateService
     ConcurrentDictionary<string, Guid> IdMappingCache { get; }
 
     void InitializeSyncedIds(IEnumerable<Guid> ids);
+
+    /// <summary>
+    /// Records target IDs that already exist so lookups can map to the same GUID.
+    /// Does not skip syncing those rows on a later pass.
+    /// </summary>
+    void SeedExistingTargetIds(string logicalName, IEnumerable<Guid> ids);
+
     bool IsSynced(Guid id);
     bool MarkAsSynced(Guid id);
 

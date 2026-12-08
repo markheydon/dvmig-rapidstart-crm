@@ -82,17 +82,21 @@ Menu labels match the terminal UI in `dvmig.Cli`.
 
 ### Synchronization
 
-Before sync, the CLI validates that the target has the `dm_migrationfailure` schema required for failure logging. If not, it offers to run the same provisioning as **Install DVMig Components** automatically.
+Before sync, the CLI validates that the target has the `dm_migrationfailure` schema required for failure logging. If not, it offers to run the same provisioning as **Install DVMig Components** automatically. That path needs Dataverse metadata privileges; it fails under certificate auth with **dvmig Target Writer** only. Provision the table first ([Install DVMig components](INSTALL-DVMIG-COMPONENTS.md)).
 
 - **Sync Recommended:** Syncs non-system entities defined for the programme default set: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`.
 - **Sync Selected:** Choose entities manually.
-- **Sync View:** Sync records from a view (personal and public views).
+- **Sync View:** Sync records from a view (personal and public views). View filters are combined with the programme default **open-only** rule (`statecode` 0 when the entity supports state). Use views for extra constraints; historic inactive rows remain out of scope per [GOALS.md](../GOALS.md).
+
+By default, sync reads attributes from the **source** schema and applies records to the **target** schema. Only **open** rows are included (`SyncOptions.MigrateOpenRecordsOnly`, default on). The sync plan screen states this rule before you confirm.
 - **Re-sync Recommended** / **Re-sync Selected:** Same as above but ignores existing sync state and forces updates.
 
 ### Maintenance (target environment)
 
-- **Install DVMig Components:** Provisions the `dm_migrationfailure` table for sync failure logging on the target.
-- **Uninstall DVMig Components:** Removes `dm_migrationfailure` and related schema on the target. Does not remove legacy upstream artefacts (for example `dm_sourcedata` or registered plug-ins). If uninstall fails because rows remain, clear recorded failures first (for example via **View Recorded Migration Failures**).
+Maintenance actions use the **target** connection string (certificate application user in programme deployments).
+
+- **Install DVMig Components:** Creates and publishes the `dm_migrationfailure` table for sync failure logging. Requires customization privileges (**Create Entity**, attributes, publish). See [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md); Dev Container operators use the temporary **System Customizer** workaround on the application user, not CLI OAuth. After install, update **dvmig Target Writer** so the application user can **create**, **read**, and **delete** rows on that table during sync and maintenance.
+- **Uninstall DVMig Components:** Removes `dm_migrationfailure` and related schema on the target; also requires customization privileges. Does not remove legacy upstream artefacts (for example `dm_sourcedata` or registered plug-ins). If uninstall fails because rows remain, clear recorded failures first (for example via **View Recorded Migration Failures**).
 - **View Recorded Migration Failures:** Lists logged failures.
 
 ### Data Management
@@ -107,6 +111,7 @@ Before sync, the CLI validates that the target has the `dm_migrationfailure` sch
 
 ## Further reading
 
+- [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md)
 - [Documentation index](README.md)
 - [Upstream dvmig](https://github.com/danielsolin/dvmig) for general engine design and features beyond this fork
 - [SUPPORT.md](../SUPPORT.md) for issue reporting

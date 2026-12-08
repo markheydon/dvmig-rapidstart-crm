@@ -127,18 +127,17 @@ public class DataverseProvider : IDataverseProvider, IDisposable
                    new RetrieveEntityRequest
                    {
                        LogicalName = entityLogicalName,
-                       EntityFilters = EntityFilters.Attributes
+                       EntityFilters =
+                          EntityFilters.Entity |
+                          EntityFilters.Attributes
                    },
                    token
                 ) as RetrieveEntityResponse;
 
                    return response?.EntityMetadata;
                }
-               catch
+               catch (Exception ex) when (ex.IsNotFoundException())
                {
-                   // If entity doesn't exist, RetrieveEntityRequest throws.
-                   // We return null to indicate missing metadata.
-
                    return null;
                }
            },

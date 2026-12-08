@@ -22,8 +22,27 @@ public static class DataverseProviderExtensions
     /// </summary>
     /// <param name="ex">The exception to check.</param>
     /// <returns>True if it is a "Not Found" exception.</returns>
+    private const int ObjectDoesNotExistErrorCode = unchecked((int)0x80040217);
+
     public static bool IsNotFoundException(this Exception ex)
     {
+        for (var current = ex; current != null; current = current.InnerException)
+        {
+            if (IsNotFoundFault(current))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsNotFoundFault(Exception ex)
+    {
+        if (ex is FaultException<OrganizationServiceFault> organizationFault &&
+            organizationFault.Detail?.ErrorCode == ObjectDoesNotExistErrorCode)
+        {
+            return true;
+        }
+
         if (ex is not FaultException faultEx)
             return false;
 
@@ -34,7 +53,8 @@ public static class DataverseProviderExtensions
                faultEx.Message.Contains(
                   SystemConstants.ErrorKeywords.DoesNotExist,
                   comparison
-               );
+               ) ||
+               faultEx.Message.Contains("Could not find an entity", comparison);
     }
 
     /// <summary>
@@ -147,6 +167,44 @@ public static class DataverseProviderExtensions
             );
         }
 
-        return 0;
+        return await CountRecordsByPagingAsync(provider, entityName, query, ct);
+    }
+
+    private static async Task<long> CountRecordsByPagingAsync(
+       IDataverseProvider provider,
+       string entityName,
+       QueryExpression? filterQuery,
+       CancellationToken ct
+    )
+    {
+        var query = filterQuery != null
+           ? new QueryExpression(filterQuery.EntityName)
+           {
+               Criteria = filterQuery.Criteria,
+           }
+           : new QueryExpression(entityName);
+
+        query.ColumnSet = new ColumnSet(false);
+        query.PageInfo = new PagingInfo
+        {
+            Count = 5000,
+            PageNumber = 1
+        };
+
+        long total = 0;
+
+        while (true)
+        {
+            var page = await provider.RetrieveMultipleAsync(query, ct);
+            total += page.Entities.Count;
+
+            if (!page.MoreRecords)
+                break;
+
+            query.PageInfo.PageNumber++;
+            query.PageInfo.PagingCookie = page.PagingCookie;
+        }
+
+        return total;
     }
 }

@@ -3,6 +3,7 @@ using dvmig.Core.Provisioning;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
+using Microsoft.Xrm.Sdk.Query;
 using NSubstitute;
 using static dvmig.Core.Shared.SystemConstants;
 
@@ -30,6 +31,19 @@ public class EnvironmentServiceTests
            Arg.Any<CancellationToken>()
         ).Returns((EntityMetadata?)null);
 
+        _target
+           .RetrieveMultipleAsync(
+              Arg.Any<QueryBase>(),
+              Arg.Any<CancellationToken>()
+           )
+           .Returns<Task<EntityCollection>>(
+              _ => Task.FromException<EntityCollection>(
+                 new InvalidOperationException(
+                    "Entity 'dm_migrationfailure' does not exist."
+                 )
+              )
+           );
+
         var result = await _service.ValidateTargetEnvironmentAsync(
            _target,
            TestContext.Current.CancellationToken
@@ -46,6 +60,11 @@ public class EnvironmentServiceTests
            MigrationFailure.EntityLogicalName,
            Arg.Any<CancellationToken>()
         ).Returns(CreateFailureLogMetadata());
+
+        _target.RetrieveMultipleAsync(
+           Arg.Any<QueryBase>(),
+           Arg.Any<CancellationToken>()
+        ).Returns(new EntityCollection());
 
         var result = await _service.ValidateTargetEnvironmentAsync(
            _target,
@@ -69,6 +88,19 @@ public class EnvironmentServiceTests
            MigrationFailure.EntityLogicalName,
            Arg.Any<CancellationToken>()
         ).Returns(entityMetadata);
+
+        _target
+           .RetrieveMultipleAsync(
+              Arg.Any<QueryBase>(),
+              Arg.Any<CancellationToken>()
+           )
+           .Returns<Task<EntityCollection>>(
+              _ => Task.FromException<EntityCollection>(
+                 new InvalidOperationException(
+                    "Attribute 'dm_sourceid' does not exist."
+                 )
+              )
+           );
 
         var result = await _service.ValidateTargetEnvironmentAsync(
            _target,

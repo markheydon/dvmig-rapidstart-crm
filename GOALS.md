@@ -7,6 +7,29 @@
 
 ---
 
+## Programme migration scope
+
+These constraints apply to the whole RapidStart programme, not only account sync.
+
+### Environments and apps
+
+| Role | Typical footprint |
+| --- | --- |
+| **Source** | RapidStart CRM on Dataverse. No full **Dynamics 365 Sales** (or equivalent product-catalog) solution footprint. |
+| **Target** | Intended end-state org: RapidStart CRM **plus** **Dynamics 365 Sales** and **Customer Service** (and their solution fields). |
+
+The source schema is usually a **subset** of the target. Sync reads attributes present on the source; target-only fields (for example Sales lookups) are not required from the source and may remain empty until set in the target apps.
+
+### Data in scope (all migrated tables)
+
+- Migrate only records that are **open** (active) at cutover **for every entity** included in the migration, not only `account`.
+- Treat **inactive**, **deactivated**, and other **closed historical** rows as **out of scope** across all tables (for example inactive accounts, completed or cancelled records where state or status marks them closed).
+- Operators validate success against **active** row counts and business views, not total rows in the source org.
+
+Until programme-wide sync filters enforce that rule in the tool, the engine may still **attempt** out-of-scope rows and log failures; those outcomes do not change the in-scope definition above.
+
+---
+
 ## Provenance (read this first)
 
 **Daniel Solin created Dataverse Migrator (dvmig).** This repository is a **derivative** maintained for a single programme. It must always be obvious in README, issues, and releases that:
@@ -27,7 +50,7 @@ Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynami
 
 - **G1:** Stand up this public OSS repo with clear upstream attribution and programme scope.
 - **G2:** Upgrade the codebase to **.NET 10**, removing `net48`, the XrmToolBox plugin, and Windows-centric publish flows where they are no longer needed.
-- **G3:** Adapt dvmig configuration and behaviour for RapidStart CRM to D365 Sales and Customer Service migration (entities, mappings, runbooks).
+- **G3:** Adapt dvmig configuration and behaviour for RapidStart CRM to D365 Sales and Customer Service migration (entities, mappings, runbooks), consistent with [programme migration scope](#programme-migration-scope) above.
 
 ---
 
@@ -64,3 +87,4 @@ Migrate data from a **RapidStart CRM** Dataverse environment into a **new Dynami
 | 2026-12-07 | Initial goals from csharp-oss-template | New derivative repository |
 | 2026-12-07 | G2 .NET 10 CLI-only upgrade | See ADR-0001 |
 | 2026-12-08 | Entra certificate connectivity documented | See ADR-0002 and `docs/ENTRA-CERTIFICATE.md` |
+| 2026-12-08 | Programme migration scope (apps, active-only data) | Operator alignment after first account sync probe |
