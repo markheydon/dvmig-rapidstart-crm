@@ -276,7 +276,6 @@ public static class SystemConstants
         public const string DuplicateKey = "duplicate key";
         public const string InvalidStatusCode = "is not a valid status code";
         public const string DoesNotExist = "does not exist";
-        public const string CheckPrivilege = "CheckPrivilege";
         public const string ForeignKeyConflict =
            "conflicted with the foreign key constraint";
         public const string ConstraintConflict =

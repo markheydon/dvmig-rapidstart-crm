@@ -24,53 +24,9 @@ public static class MigrationFailureLog
                ct
             );
 
-            if (MigrationFailureSchema.IsReady(meta))
-                return true;
+            return MigrationFailureSchema.IsReady(meta);
         }
         catch (Exception ex) when (ex.IsNotFoundException())
-        {
-            return false;
-        }
-        catch
-        {
-            // Metadata unavailable (for example prvReadEntity): probe data access.
-        }
-
-        return await ProbeSchemaAsync(target, ct);
-    }
-
-    private static async Task<bool> ProbeSchemaAsync(
-       IDataverseProvider target,
-       CancellationToken ct
-    )
-    {
-        try
-        {
-            var query = new QueryExpression(
-               MigrationFailure.EntityLogicalName
-            )
-            {
-                ColumnSet = new ColumnSet(
-                  MigrationFailure.Name,
-                  MigrationFailure.SourceId,
-                  MigrationFailure.EntityLogicalNameAttr,
-                  MigrationFailure.ErrorMessage,
-                  MigrationFailure.Timestamp
-               ),
-                TopCount = 1
-            };
-
-            await target.RetrieveMultipleAsync(query, ct);
-
-            return true;
-        }
-        catch (Exception ex) when (
-           ex.IsNotFoundException() ||
-           ex.Message.Contains(
-              ErrorKeywords.DoesNotExist,
-              StringComparison.OrdinalIgnoreCase
-           )
-        )
         {
             return false;
         }

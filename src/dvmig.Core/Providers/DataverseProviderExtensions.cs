@@ -38,19 +38,6 @@ public static class DataverseProviderExtensions
     }
 
     /// <summary>
-    /// Determines whether the exception is a Dataverse security privilege denial.
-    /// </summary>
-    public static bool IsPrivilegeDeniedException(this Exception ex)
-    {
-        var message = ex.GetBaseException().Message;
-
-        return message.Contains(
-           SystemConstants.ErrorKeywords.CheckPrivilege,
-           StringComparison.OrdinalIgnoreCase
-        );
-    }
-
-    /// <summary>
     /// Retrieves the primary ID attribute name for a given 
     /// entity logical name.
     /// </summary>
@@ -160,6 +147,44 @@ public static class DataverseProviderExtensions
             );
         }
 
-        return 0;
+        return await CountRecordsByPagingAsync(provider, entityName, query, ct);
+    }
+
+    private static async Task<long> CountRecordsByPagingAsync(
+       IDataverseProvider provider,
+       string entityName,
+       QueryExpression? filterQuery,
+       CancellationToken ct
+    )
+    {
+        var query = filterQuery != null
+           ? new QueryExpression(filterQuery.EntityName)
+           {
+               Criteria = filterQuery.Criteria,
+           }
+           : new QueryExpression(entityName);
+
+        query.ColumnSet = new ColumnSet(false);
+        query.PageInfo = new PagingInfo
+        {
+            Count = 5000,
+            PageNumber = 1
+        };
+
+        long total = 0;
+
+        while (true)
+        {
+            var page = await provider.RetrieveMultipleAsync(query, ct);
+            total += page.Entities.Count;
+
+            if (!page.MoreRecords)
+                break;
+
+            query.PageInfo.PageNumber++;
+            query.PageInfo.PagingCookie = page.PagingCookie;
+        }
+
+        return total;
     }
 }

@@ -1,8 +1,6 @@
 using dvmig.Core.Interfaces;
 using dvmig.Core.Provisioning;
-using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Metadata;
-using Microsoft.Xrm.Sdk.Query;
 using NSubstitute;
 using static dvmig.Core.Shared.SystemConstants;
 
@@ -11,26 +9,14 @@ namespace dvmig.Tests;
 public class MigrationFailureLogTests
 {
     [Fact]
-    public async Task
-       IsInitializedAsync_ReturnsTrue_WhenMetadataDeniedButProbeSucceeds()
+    public async Task IsInitializedAsync_ReturnsTrue_WhenMetadataSchemaIsReady()
     {
         var target = Substitute.For<IDataverseProvider>();
 
         target.GetEntityMetadataAsync(
            MigrationFailure.EntityLogicalName,
            Arg.Any<CancellationToken>()
-        ).Returns<Task<EntityMetadata?>>(
-           _ => Task.FromException<EntityMetadata?>(
-              new InvalidOperationException(
-                 "SecLib::CheckPrivilege failed. PrivilegeName: prvReadEntity"
-              )
-           )
-        );
-
-        target.RetrieveMultipleAsync(
-           Arg.Any<QueryBase>(),
-           Arg.Any<CancellationToken>()
-        ).Returns(new EntityCollection());
+        ).Returns(CreateFailureLogMetadata());
 
         var result = await MigrationFailureLog.IsInitializedAsync(
            target,
@@ -40,31 +26,38 @@ public class MigrationFailureLogTests
         Assert.True(result);
     }
 
-    [Fact]
-    public async Task IsInitializedAsync_ReturnsTrue_WhenProbeQuerySucceeds()
+    private static EntityMetadata CreateFailureLogMetadata()
     {
-        var target = Substitute.For<IDataverseProvider>();
         var entityMetadata = new EntityMetadata();
+        AttributeMetadata[] attributes =
+        [
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.Name
+            },
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.SourceId
+            },
+            new StringAttributeMetadata
+            {
+                LogicalName = MigrationFailure.EntityLogicalNameAttr
+            },
+            new MemoAttributeMetadata
+            {
+                LogicalName = MigrationFailure.ErrorMessage
+            },
+            new DateTimeAttributeMetadata
+            {
+                LogicalName = MigrationFailure.Timestamp
+            },
+        ];
+
         typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
            entityMetadata,
-           Array.Empty<AttributeMetadata>()
+           attributes
         );
 
-        target.GetEntityMetadataAsync(
-           MigrationFailure.EntityLogicalName,
-           Arg.Any<CancellationToken>()
-        ).Returns(entityMetadata);
-
-        target.RetrieveMultipleAsync(
-           Arg.Any<QueryBase>(),
-           Arg.Any<CancellationToken>()
-        ).Returns(new EntityCollection());
-
-        var result = await MigrationFailureLog.IsInitializedAsync(
-           target,
-           TestContext.Current.CancellationToken
-        );
-
-        Assert.True(result);
+        return entityMetadata;
     }
 }

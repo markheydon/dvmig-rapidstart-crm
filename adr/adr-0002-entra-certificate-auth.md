@@ -23,8 +23,8 @@ Operators need a repeatable way to provision credentials, limit blast radius on 
 ## Decision
 
 - Use **one** single-tenant Microsoft Entra **app registration** and **one certificate** for both Dataverse environments. The same client ID and signing certificate authenticate to source and target; environment-specific **application users** and **security roles** enforce behaviour.
-- **Source** application user: custom role **dvmig Source Reader** with organisation-level **Read** on entities the sync reads (`account`, `contact`, activities, `systemuser`, `savedquery`). No create, write, delete, assign, share, or **Act on Behalf of Another User**.
-- **Target** application user: custom role **dvmig Target Writer** with create, read, write, append, and append-to on those business tables, read on `systemuser`, and miscellaneous privilege **Act on Behalf of Another User** (`prvActOnBehalfOfAnotherUser`) because sync sets `CallerId` on the target.
+- **Source** application user: **dvmig Source Reader** plus out-of-box **Basic User** (cumulative) so metadata APIs (`prvReadEntity`, `prvReadAttribute`) succeed; **Source Reader** still defines business data access (read-only on programme tables). No **Act on Behalf of Another User** on source.
+- **Target** application user: **dvmig Target Writer** plus **Basic User** for the same metadata privileges; **Target Writer** defines create/read/write on programme tables, `systemuser` read, **Act on Behalf of Another User**, and `dm_migrationfailure` data access.
 - **Schema** provisioning (`dm_migrationfailure`) remains a human admin step on the target; the application user does not require System Administrator or customization rights.
 - **Documentation and CLI defaults** promote certificate connection strings and helper scripts under `scripts/entra/`. OAuth and client secret connection strings remain supported for compatibility.
 - **Secrets** for local development: committed root `solo-vault.json` with vault `kv-mheydon1973-misc` and mappings from `DVMIG_*` environment variables to Key Vault secret names. Operators run `az login` then `sv run` to start the CLI.
