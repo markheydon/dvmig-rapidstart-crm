@@ -70,7 +70,7 @@ public class SyncEngine : ISyncEngine
            ct
         );
 
-        _syncStateService.InitializeSyncedIds(ids);
+        _syncStateService.SeedExistingTargetIds(logicalName, ids);
     }
 
     /// <inheritdoc />
@@ -384,6 +384,21 @@ public class SyncEngine : ISyncEngine
                false,
                FormatFailureMessage("Attribute stripping failed", ex)
             );
+        }
+
+        if (options.StripMissingDependencies &&
+            (msg.Contains(ErrorKeywords.MissingPrivilege) ||
+             msg.Contains(ErrorKeywords.Privilege, StringComparison.Ordinal)))
+        {
+            var success = await StripRegardingObjectAndRetryAsync(
+               entity,
+               sourceEntity,
+               options,
+               ct
+            );
+
+            if (success)
+                return (true, string.Empty);
         }
 
         _logger.Error(
@@ -805,7 +820,20 @@ public class SyncEngine : ISyncEngine
 
         _logger.Information("Resolving missing dependency: {0}", depKey);
 
-        var record = await _source.RetrieveAsync(type, id, null, ct);
+        Entity? record = null;
+
+        try
+        {
+            record = await _source.RetrieveAsync(type, id, null, ct);
+        }
+        catch (Exception retrieveEx)
+        {
+            _logger.Warning(
+               "Could not retrieve dependency {Key} from source: {Msg}",
+               depKey,
+               retrieveEx.GetBaseException().Message
+            );
+        }
 
         if (record != null)
         {
@@ -865,6 +893,35 @@ public class SyncEngine : ISyncEngine
 
         var sourceRetry = EntityHelper.Clone(sourceParent);
         sourceRetry.Attributes.Remove(attr);
+
+        return (await SyncRecordAsync(
+           sourceRetry,
+           options.CloneWithForceResync(),
+           ct
+        )).Success;
+    }
+
+    private async Task<bool> StripRegardingObjectAndRetryAsync(
+       Entity entity,
+       Entity sourceEntity,
+       SyncOptions options,
+       CT ct
+    )
+    {
+        if (!entity.Attributes.ContainsKey(DataverseAttributes.RegardingObjectId))
+            return false;
+
+        _logger.Warning(
+           "Stripping activity regardingobjectid for {Key}:{Id} after " +
+           "privilege or regarding validation failure.",
+           entity.LogicalName,
+           entity.Id
+        );
+
+        entity.Attributes.Remove(DataverseAttributes.RegardingObjectId);
+
+        var sourceRetry = EntityHelper.Clone(sourceEntity);
+        sourceRetry.Attributes.Remove(DataverseAttributes.RegardingObjectId);
 
         return (await SyncRecordAsync(
            sourceRetry,

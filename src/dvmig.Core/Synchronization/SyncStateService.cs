@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using dvmig.Core.Interfaces;
+using dvmig.Core.Shared;
 
 namespace dvmig.Core.Synchronization;
 
@@ -33,6 +34,16 @@ public class SyncStateService : ISyncStateService
         _syncedIds = new ConcurrentDictionary<Guid, byte>(
            ids.Select(id => new KeyValuePair<Guid, byte>(id, 1))
         );
+    }
+
+    /// <inheritdoc />
+    public void SeedExistingTargetIds(string logicalName, IEnumerable<Guid> ids)
+    {
+        foreach (var id in ids)
+        {
+            var key = EntityHelper.GetRecordKey(logicalName, id);
+            IdMappingCache.TryAdd(key, id);
+        }
     }
 
     /// <inheritdoc />

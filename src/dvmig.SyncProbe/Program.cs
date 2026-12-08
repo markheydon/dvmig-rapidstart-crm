@@ -12,7 +12,7 @@ internal static class Program
 {
     private const string EntityLogicalName = "account";
 
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
         var ct = CancellationToken.None;
         var settingsService = new SettingsService();
@@ -73,6 +73,17 @@ internal static class Program
 
         var source = sourceScope.Provider;
         var target = targetScope.Provider;
+
+        if (args.Length > 0 &&
+            string.Equals(args[0], "--diagnose-relationship", StringComparison.Ordinal))
+        {
+            return await RelationshipDiagnostics.RunAsync(
+               args,
+               source,
+               target,
+               ct
+            );
+        }
 
         var sourceWho = await GetWhoAmIAsync(logger, source, "Source", sourceUrl, ct);
         var targetWho = await GetWhoAmIAsync(logger, target, "Target", targetUrl, ct);

@@ -409,18 +409,7 @@ public class SyncActions(
                          ct
                       );
 
-                          var targetCountTask = forceResync
-                         ? Task.FromResult(0L)
-                         : target.GetRecordCountAsync(
-                            logicalName,
-                            null,
-                            ct
-                         );
-
-                          await Task.WhenAll(sourceCountTask, targetCountTask);
-
                           var totalCount = await sourceCountTask;
-                          var targetCount = await targetCountTask;
 
                           if (totalCount == 0)
                           {
@@ -433,18 +422,11 @@ public class SyncActions(
                               continue;
                           }
 
-                          var initialProcessed = (int)Math.Min(
-                         totalCount,
-                         targetCount
-                      );
-
                           var task = ctx.AddTask(
                          "Initializing...".t(),
                          true,
                          totalCount
                       );
-
-                          task.Value = initialProcessed;
 
                           //var actionTitle = forceResync
                           //   ? "Re-syncing".t()
@@ -457,7 +439,7 @@ public class SyncActions(
                          actionTitle,
                          displayName,
                          totalCount,
-                         initialProcessed
+                         initialProcessed: 0
                       );
 
                           Logger.AttachProgress(

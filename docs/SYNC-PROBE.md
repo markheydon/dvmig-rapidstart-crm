@@ -17,6 +17,15 @@ This project is not part of the programme release surface; it exists for debuggi
 dotnet run --project src/dvmig.SyncProbe -c Release
 ```
 
+### Account–contact diagnostic
+
+Compare `parentcustomerid`, connection rows, and open task regarding types:
+
+```bash
+sv run dotnet run --project src/dvmig.SyncProbe -c Release --no-build -- \
+  --diagnose-relationship <accountId> <contactId>
+```
+
 The probe prints:
 
 - WhoAmI for source and target (`OrganizationId`, `UserId`) and URLs from settings.

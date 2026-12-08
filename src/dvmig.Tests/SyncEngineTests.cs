@@ -377,6 +377,152 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task SyncRecordAsync_StripsRegarding_OnMissingPrivilege()
+    {
+        var taskId = Guid.NewGuid();
+        var caseId = Guid.NewGuid();
+
+        var task = new Entity(DataverseEntities.Task.Name, taskId)
+        {
+            [DataverseAttributes.Subject] = "Regarding case",
+            [DataverseAttributes.RegardingObjectId] =
+               new EntityReference("fw_case", caseId)
+        };
+
+        var metadata = new EntityMetadata
+        {
+            LogicalName = DataverseEntities.Task.Name
+        };
+
+        _target.GetEntityMetadataAsync(
+           DataverseEntities.Task.Name,
+           Arg.Any<CancellationToken>()
+        ).Returns(metadata);
+
+        var createCalls = 0;
+
+        _target.CreateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(_ =>
+        {
+            createCalls++;
+
+            if (createCalls == 1)
+            {
+                return Task.FromException<Guid>(
+                   new InvalidOperationException(
+                      "Principal user is missing prvReadfw_case privilege"
+                   )
+                );
+            }
+
+            return Task.FromResult(taskId);
+        });
+
+        var options = new SyncOptions
+        {
+            StripMissingDependencies = true
+        };
+
+        var (success, _) = await _engine.SyncRecordAsync(
+           task,
+           options,
+           TestContext.Current.CancellationToken
+        );
+
+        Assert.True(success);
+        Assert.Equal(2, createCalls);
+
+        await _target.Received(2).CreateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        );
+    }
+
+    [Fact]
+    public async Task SyncRecordAsync_UpdatesExistingTargetRow_WhenSameIdAlreadyPresent()
+    {
+        var accountId = Guid.NewGuid();
+        var contactId = Guid.NewGuid();
+
+        var contact = new Entity(DataverseEntities.Contact.Name, contactId)
+        {
+            [DataverseAttributes.FirstName] = "Simon",
+            [DataverseAttributes.ParentCustomerId] =
+               new EntityReference(
+                  DataverseEntities.Account.Name,
+                  accountId
+               )
+        };
+
+        var metadata = new EntityMetadata
+        {
+            LogicalName = DataverseEntities.Contact.Name
+        };
+
+        _target.GetEntityMetadataAsync(
+           DataverseEntities.Contact.Name,
+           Arg.Any<CancellationToken>()
+        ).Returns(metadata);
+
+        _target.CreateAsync(
+           Arg.Any<Entity>(),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(
+           Task.FromException<Guid>(
+              new InvalidOperationException(
+                 $"Record {ErrorKeywords.AlreadyExists}."
+              )
+           )
+        );
+
+        _target.UpdateAsync(
+           Arg.Is<Entity>(e =>
+              e.Id == contactId &&
+              e.Contains(DataverseAttributes.ParentCustomerId)),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(Task.CompletedTask);
+
+        var syncState = new SyncStateService();
+        syncState.SeedExistingTargetIds(
+           DataverseEntities.Contact.Name,
+           [contactId]
+        );
+
+        var entityService = new EntityService(_logger, _target, _source);
+
+        var engine = new SyncEngine(
+           _source,
+           _target,
+           _userResolver,
+           _logger,
+           entityService,
+           syncState
+        );
+
+        var (success, _) = await engine.SyncRecordAsync(
+           contact,
+           new SyncOptions(),
+           TestContext.Current.CancellationToken
+        );
+
+        Assert.True(success);
+
+        await _target.Received().UpdateAsync(
+           Arg.Is<Entity>(e =>
+              e.Id == contactId &&
+              e.Contains(DataverseAttributes.ParentCustomerId)),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        );
+    }
+
+    [Fact]
     public async Task SyncAsync_RegistersFailureRecord_WhenCreateFails()
     {
         var accountId = Guid.NewGuid();
