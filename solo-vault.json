@@ -1,0 +1,11 @@
+{
+  "vault": "kv-mheydon1973-misc",
+  "environment": {
+    "DVMIG_CLIENT_ID": "dvmig-entra-client-id",
+    "DVMIG_CERT_THUMBPRINT": "dvmig-entra-cert-thumbprint",
+    "DVMIG_SOURCE_URL": "dvmig-source-url",
+    "DVMIG_TARGET_URL": "dvmig-target-url",
+    "DVMIG_CERTIFICATE_PATH": "dvmig-certificate-path",
+    "DVMIG_CERTIFICATE_PASSWORD": "dvmig-certificate-password"
+  }
+}

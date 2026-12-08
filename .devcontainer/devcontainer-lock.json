@@ -1,5 +1,10 @@
 {
   "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {
+      "version": "1.3.0",
+      "resolved": "ghcr.io/devcontainers/features/azure-cli@sha256:d98f1066c077be0fa9d115b718f458bd803e415181b4a96f82a6f5d9f77241ac",
+      "integrity": "sha256:d98f1066c077be0fa9d115b718f458bd803e415181b4a96f82a6f5d9f77241ac"
+    },
     "ghcr.io/devcontainers/features/github-cli:1": {
       "version": "1.1.3",
       "resolved": "ghcr.io/devcontainers/features/github-cli@sha256:bd7ab48a832228f633239277552c30b353867fef2e5b037e064b4e64f0b843f2",
@@ -14,6 +19,11 @@
       "version": "1.1.0",
       "resolved": "ghcr.io/markheydon/devcontainer-features/dev-agent-tools@sha256:13cc35114ffce44250896ef60baed7c70bc7ce18c7365105d5f70b5f76500042",
       "integrity": "sha256:13cc35114ffce44250896ef60baed7c70bc7ce18c7365105d5f70b5f76500042"
+    },
+    "ghcr.io/markheydon/devcontainer-features/solo-dev-vault:1": {
+      "version": "1.0.1",
+      "resolved": "ghcr.io/markheydon/devcontainer-features/solo-dev-vault@sha256:cc5c6b57500aa506771ebce1921488a90349a767ec406fbbc2da080f1fe83f64",
+      "integrity": "sha256:cc5c6b57500aa506771ebce1921488a90349a767ec406fbbc2da080f1fe83f64"
     }
   }
 }

@@ -27,6 +27,7 @@ Documentation:
 
 - [Documentation index](docs/README.md)
 - [CLI guide](docs/CLI-GUIDE.md)
+- [Entra certificate guide](docs/ENTRA-CERTIFICATE.md)
 - [Migration runbook](docs/MIGRATION-RUNBOOK.md)
 
 ## Quick start

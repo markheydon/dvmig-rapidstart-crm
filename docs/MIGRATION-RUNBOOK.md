@@ -9,7 +9,7 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
 ## Prerequisites
 
 - .NET SDK version pinned in [global.json](../global.json).
-- OAuth-capable app registration and connection strings for **source** and **target** environments (no secrets in git).
+- Entra **application users** and certificate connection strings for **source** and **target** ([Entra certificate guide](ENTRA-CERTIFICATE.md); no secret values in git).
 - Approvals for writing to the target environment and for any source-side test data operations.
 - Understanding that **created-by / modified-by** are mapped on sync; **created-on / modified-on** follow Dataverse defaults on the target (no audit-preservation plug-in in this fork).
 
@@ -27,7 +27,7 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
    dotnet run --project src/dvmig.Cli -c Release --no-build
    ```
 
-3. Open **Settings** and enter source and target connection strings. Test both connections in the app.
+3. Run `az login` and start the CLI with `sv run` when using Key Vault secrets. Open **Settings**, configure source and target (certificate guided setup). Test both connections in the app.
 
 4. On the **target**, run **Maintenance → Install DVMig Components** so `dm_migrationfailure` exists for failure logging. The CLI can also install components when you start a sync if validation fails, but pre-flight install is preferable so schema changes are explicit in your change log.
 
@@ -54,6 +54,6 @@ Entity mappings, cutover windows, validation queries, and sign-off criteria for 
 
 ## Troubleshooting
 
-- Connection failures: verify OAuth redirect (`http://localhost/`), app registration, and user access to both environments.
+- Connection failures: verify certificate thumbprint or PFX import, Entra app and application users, and security roles ([Entra certificate guide](ENTRA-CERTIFICATE.md)). For OAuth, verify redirect (`http://localhost/`).
 - Repeated failures on one entity: inspect `dm_migrationfailure` rows and the Serilog log paths in the [CLI guide](CLI-GUIDE.md#logging).
 - Questions about upstream engine behaviour: [danielsolin/dvmig](https://github.com/danielsolin/dvmig). Questions about this fork: [SUPPORT.md](../SUPPORT.md).

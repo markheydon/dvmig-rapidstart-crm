@@ -4,4 +4,4 @@ Report vulnerabilities for **this derivative** via [GitHub Security Advisories](
 
 For issues in the **original dvmig engine**, consider reporting to [danielsolin/dvmig](https://github.com/danielsolin/dvmig) as well.
 
-Do not commit secrets, connection strings, client secrets, or tenant identifiers. Use local configuration excluded from git.
+Do not commit secrets, connection strings, client secrets, certificate private keys, or tenant identifiers. Use Azure Key Vault with [solo-vault.json](solo-vault.json) and `sv run` for local development; keep PFX files under `.local/` (gitignored).

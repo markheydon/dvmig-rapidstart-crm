@@ -1,6 +1,7 @@
 using dvmig.Core.Interfaces;
 using dvmig.Core.Providers;
 using dvmig.Core.Settings;
+using dvmig.Core.Shared;
 using Microsoft.Crm.Sdk.Messages;
 using Spectre.Console;
 
@@ -72,18 +73,12 @@ public class ConnectionManager(ISettingsService settingsService)
 
             if (!useStored)
             {
-                connStr = AnsiConsole.Ask<string>(
-                   $"Enter {UiMarkup.BoldBlue}{label}[/] " +
-                   "Connection String:"
-                );
+                connStr = PromptConnectionString(direction);
             }
         }
         else
         {
-            connStr = AnsiConsole.Ask<string>(
-               $"Enter {UiMarkup.BoldBlue}{label}[/] " +
-               "Connection String:"
-            );
+            connStr = PromptConnectionString(direction);
         }
 
         var provider = await CliUI.RunStatusAsync(
@@ -133,14 +128,17 @@ public class ConnectionManager(ISettingsService settingsService)
                    true
                 ))
                 {
+                    var persisted =
+                       CertificateConnectionHelper.StripCustomKeys(connStr);
+
                     if (direction == ConnectionDirection.Source)
                     {
-                        settings.SourceConnectionString = connStr;
+                        settings.SourceConnectionString = persisted;
                         settings.SourceIsLegacy = provider.IsLegacy;
                     }
                     else
                     {
-                        settings.TargetConnectionString = connStr;
+                        settings.TargetConnectionString = persisted;
                         settings.TargetIsLegacy = provider.IsLegacy;
                     }
 
@@ -149,5 +147,26 @@ public class ConnectionManager(ISettingsService settingsService)
         }
 
         return provider;
+    }
+
+    private static string PromptConnectionString(ConnectionDirection direction)
+    {
+        var useGuided = AnsiConsole.Confirm(
+           "Use certificate guided setup?".t(),
+           true
+        );
+
+        if (useGuided)
+            return CertificateConnectionPrompts.PromptForConnectionString(
+               direction
+            );
+
+        var label = direction == ConnectionDirection.Source
+           ? "Source".t()
+           : "Target".t();
+
+        return AnsiConsole.Ask<string>(
+           $"Enter {UiMarkup.BoldBlue}{label}[/] Connection String:"
+        );
     }
 }

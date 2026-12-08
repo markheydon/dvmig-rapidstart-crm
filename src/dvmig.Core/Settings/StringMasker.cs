@@ -1,3 +1,4 @@
+using dvmig.Core.Providers;
 using dvmig.Core.Shared;
 
 using static dvmig.Core.Shared.SystemConstants;
@@ -45,7 +46,11 @@ public static class StringMasker
             var key = kv[0].Trim();
             var val = kv[1].Trim();
 
-            if (IsSensitive(key))
+            if (IsSensitive(key) ||
+                key.Equals(
+                   CertificateConnectionHelper.CertificatePathKey,
+                   StringComparison.OrdinalIgnoreCase
+                ))
                 maskedParts.Add($"{key}=********");
             else
                 maskedParts.Add($"{key}={val}");
