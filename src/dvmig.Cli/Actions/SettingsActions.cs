@@ -273,7 +273,7 @@ public class SettingsActions(
                             settings.TargetConnectionString = persisted;
 
                         _settingsService.SaveSettings(settings);
-                        current = newConn;
+                        current = persisted;
 
                         AnsiConsole.MarkupLine(
                            $"{SystemConstants.UiMarkup.Green}" +
