@@ -266,97 +266,30 @@ public class SyncEngine : ISyncEngine
     }
 
     /// <inheritdoc />
-    public async Task<List<MigrationFailureRecord>> GetFailuresAsync(
+    public Task<List<MigrationFailureRecord>> GetFailuresAsync(
        IDataverseProvider target,
        string? entityLogicalName = null,
        CT ct = default
-    )
-    {
-        var query = new QueryExpression(
-           MigrationFailure.EntityLogicalName
-        )
-        {
-            ColumnSet = new ColumnSet(
-              MigrationFailure.SourceId,
-              MigrationFailure.EntityLogicalNameAttr,
-              MigrationFailure.ErrorMessage,
-              MigrationFailure.Timestamp
-           )
-        };
-
-        if (!string.IsNullOrEmpty(entityLogicalName))
-            query.Criteria.AddCondition(
-               MigrationFailure.EntityLogicalNameAttr,
-               ConditionOperator.Equal,
-               entityLogicalName
-            );
-
-        query.AddOrder(
-           MigrationFailure.Timestamp,
-           OrderType.Ascending
-        );
-
-        var result = await target.RetrieveMultipleAsync(query, ct);
-
-        return result.Entities
-           .Select(e => new MigrationFailureRecord
-           {
-               Id = e.Id,
-               EntityLogicalName = e.GetAttributeValue<string>(
-                 MigrationFailure.EntityLogicalNameAttr
-              ) ?? MigrationFailure.NotAvailable,
-               SourceId = e.GetAttributeValue<string>(
-                 MigrationFailure.SourceId
-              ) ?? MigrationFailure.NotAvailable,
-               ErrorMessage = e.GetAttributeValue<string>(
-                 MigrationFailure.ErrorMessage
-              ) ?? MigrationFailure.NotAvailable,
-               TimestampUtc = e.GetAttributeValue<DateTime>(
-                 MigrationFailure.Timestamp
-              )
-           })
-           .ToList();
-    }
-
-    /// <inheritdoc />
-    public async Task ClearFailuresAsync(
-       IDataverseProvider target,
-       CT ct = default
-    )
-    {
-        var query = new QueryExpression(
-           MigrationFailure.EntityLogicalName
-        )
-        {
-            ColumnSet = new ColumnSet(false)
-        };
-
-        var result = await target.RetrieveMultipleAsync(query, ct);
-
-        foreach (var entity in result.Entities)
-        {
-            ct.ThrowIfCancellationRequested();
-            await target.DeleteAsync(
-               MigrationFailure.EntityLogicalName,
-               entity.Id,
-               ct
-            );
-        }
-    }
-
-    /// <inheritdoc />
-    public async Task<bool> IsFailureLoggingInitializedAsync(
-       IDataverseProvider target,
-       CT ct = default
-    )
-    {
-        var meta = await target.GetEntityMetadataAsync(
-           MigrationFailure.EntityLogicalName,
+    ) =>
+        Provisioning.MigrationFailureLog.GetFailuresAsync(
+           target,
+           entityLogicalName,
            ct
         );
 
-        return Provisioning.MigrationFailureSchema.IsReady(meta);
-    }
+    /// <inheritdoc />
+    public Task ClearFailuresAsync(
+       IDataverseProvider target,
+       CT ct = default
+    ) =>
+        Provisioning.MigrationFailureLog.ClearAsync(target, ct);
+
+    /// <inheritdoc />
+    public Task<bool> IsFailureLoggingInitializedAsync(
+       IDataverseProvider target,
+       CT ct = default
+    ) =>
+        Provisioning.MigrationFailureLog.IsInitializedAsync(target, ct);
 
     /// <inheritdoc />
     public async Task<Guid?> FindExistingOnTargetAsync(

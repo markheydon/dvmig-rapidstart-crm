@@ -121,7 +121,9 @@ public class LegacyCrmProvider : IDataverseProvider, IDisposable
                new RetrieveEntityRequest
                {
                    LogicalName = entityLogicalName,
-                   EntityFilters = EntityFilters.Attributes
+                   EntityFilters =
+                      EntityFilters.Entity |
+                      EntityFilters.Attributes
                }
             ) as RetrieveEntityResponse;
 

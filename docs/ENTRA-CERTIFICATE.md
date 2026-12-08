@@ -46,7 +46,17 @@ Organisation-level **Read** on: `account`, `contact`, `task`, `email`, `phonecal
 
 ### dvmig Target Writer (target environment)
 
-**Create**, **Read**, **Write**, **Append**, **Append To** on the same business tables; **Read** on `systemuser`; miscellaneous privilege **Act on Behalf of Another User**. Do not grant System Administrator. Install **DVMig Components** (`dm_migrationfailure`) as a human admin step before sync ([migration runbook](MIGRATION-RUNBOOK.md)).
+Organisation-level **Create**, **Read**, **Write**, **Append**, **Append To** on: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`, and **`dm_migrationfailure`** (failure logging). **Delete** on **`dm_migrationfailure`** only (clears the failure log from the CLI). **Read** on `systemuser`; miscellaneous privilege **Act on Behalf of Another User**. Table **data** privileges are enough; the sync application user does **not** need metadata privileges such as **Read Entity** (`prvReadEntity`).
+
+Add **`dm_migrationfailure`** to this role **after** the table exists. Creating the table does not grant the sync application user access; update the role in the maker portal or redeploy a solution that includes the role definition ([Install DVMig components](INSTALL-DVMIG-COMPONENTS.md)).
+
+Do not grant **System Administrator** or **System Customizer** for steady-state sync.
+
+Provisioning `dm_migrationfailure` is a separate step before the first sync. It requires metadata privileges that **Target Writer** does not include. In the Dev Container you keep the **certificate** target connection; elevate the **application user** briefly (see [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md)). CLI OAuth is not required and is often impractical in the container.
+
+## Target schema before sync
+
+Complete [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md) after application users exist and before programme sync. The programme currently uses a temporary **System Customizer** role on the target application user for that install; a repository solution package is planned but not shipped yet.
 
 ## Steps
 
@@ -113,11 +123,14 @@ OAuth and client secret strings still work for other workflows ([CLI guide](CLI-
 - **Thumbprint not found**: Import the PFX (`import-certificate`) or set `DVMIG_CERTIFICATE_PATH` to the PFX file.
 - **Access denied on source writes**: Expected with **dvmig Source Reader**; use an interactive connection for **Generate Sample Data** only in non-production.
 - **Target sync fails on impersonation**: Confirm **Act on Behalf of Another User** on **dvmig Target Writer** and that target users have rights on the records being created.
+- **Failure logging or View Recorded Migration Failures fails after install**: Add **Create**, **Read**, **Write**, and **Delete** on **`dm_migrationfailure`** to **dvmig Target Writer** ([Install DVMig components](INSTALL-DVMIG-COMPONENTS.md)).
 - **`sv run` fails**: Run from the repository root (`solo-vault.json` present), run `az login`, and confirm Key Vault RBAC and secret names.
 - **`pac admin assign-user` fails**: Create the named security role in that environment first.
+- **`prvCreateEntity` during Install DVMig Components**: Expected when the certificate connection maps to **Target Writer** only. Follow [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md).
 
 ## Further reading
 
+- [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md)
 - [CLI guide](CLI-GUIDE.md)
 - [Migration runbook](MIGRATION-RUNBOOK.md)
 - [Solo Dev Vault product model](https://github.com/markheydon/solo-dev-vault/blob/main/docs/explanation/product.md)

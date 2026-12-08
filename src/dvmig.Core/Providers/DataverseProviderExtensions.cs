@@ -38,6 +38,19 @@ public static class DataverseProviderExtensions
     }
 
     /// <summary>
+    /// Determines whether the exception is a Dataverse security privilege denial.
+    /// </summary>
+    public static bool IsPrivilegeDeniedException(this Exception ex)
+    {
+        var message = ex.GetBaseException().Message;
+
+        return message.Contains(
+           SystemConstants.ErrorKeywords.CheckPrivilege,
+           StringComparison.OrdinalIgnoreCase
+        );
+    }
+
+    /// <summary>
     /// Retrieves the primary ID attribute name for a given 
     /// entity logical name.
     /// </summary>

@@ -1,6 +1,6 @@
 using System.Globalization;
 using dvmig.Core.Interfaces;
-using dvmig.Core.Synchronization;
+using dvmig.Core.Provisioning;
 using Spectre.Console;
 using static dvmig.Core.Shared.SystemConstants;
 
@@ -29,16 +29,7 @@ public class MaintenanceActions(
         if (target == null)
             return;
 
-        var engine = new SyncEngine(
-           null!,
-           target,
-           null!,
-           Logger,
-           EntityService,
-           new SyncStateService()
-        );
-
-        var isInitialized = await engine.IsFailureLoggingInitializedAsync(
+        var isInitialized = await MigrationFailureLog.IsInitializedAsync(
            target,
            ct
         );
@@ -55,13 +46,20 @@ public class MaintenanceActions(
                "to enable this feature.[/]"
             );
 
+            AnsiConsole.MarkupLine(
+               $"{UiMarkup.Grey}" +
+               "If the table already exists, confirm dvmig Target Writer has " +
+               "Read on dm_migrationfailure and columns match docs/" +
+               "INSTALL-DVMIG-COMPONENTS.md.[/]"
+            );
+
             CliUI.Pause();
             return;
         }
 
         var failures = await CliUI.RunStatusAsync(
            "Fetching recorded migration failures...",
-           async () => await engine.GetFailuresAsync(
+           async () => await MigrationFailureLog.GetFailuresAsync(
               target,
               null,
               ct
@@ -109,7 +107,7 @@ public class MaintenanceActions(
             await CliUI.RunStatusAsync(
                "Clearing failure log...",
                Logger,
-               async () => await engine.ClearFailuresAsync(
+               async () => await MigrationFailureLog.ClearAsync(
                   target,
                   ct
                )

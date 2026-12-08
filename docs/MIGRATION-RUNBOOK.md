@@ -29,9 +29,9 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
 
 3. Run `az login` and start the CLI with `sv run` when using Key Vault secrets ([Entra certificate guide](ENTRA-CERTIFICATE.md)). Open **Settings**, configure source and target (certificate guided setup), then **Test Connection** for each environment.
 
-4. On the **target**, run **Maintenance → Install DVMig Components** so `dm_migrationfailure` exists for failure logging. The CLI can also install components when you start a sync if validation fails, but pre-flight install is preferable so schema changes are explicit in your change log.
+4. On the **target**, ensure `dm_migrationfailure` exists and **dvmig Target Writer** can use it for failure logging. Follow [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md): temporarily add **System Customizer** to the **target application user**, run **Maintenance → Install DVMig Components**, remove **System Customizer**, then add **Create**, **Read**, **Write**, and **Delete** on **`dm_migrationfailure`** to **Target Writer**. Pre-flight install is preferable so schema and role changes are explicit in your change log; sync-time auto-install uses the same metadata APIs and fails under **Target Writer** alone.
 
-   Greenfield targets should use **Install DVMig Components** only. If the environment was previously used with upstream dvmig, legacy `dm_sourcedata` rows or an audit-preservation plug-in registration may still be present. This fork does not write `dm_sourcedata`; uninstall here removes `dm_migrationfailure` but not every legacy artefact. When programme sign-off requires ADR-0001 timestamp semantics only, remove stale plug-in registration and `dm_sourcedata` data manually before cutover.
+   Greenfield targets should use **Install DVMig Components** (or maker-portal equivalent) only. If the environment was previously used with upstream dvmig, legacy `dm_sourcedata` rows or an audit-preservation plug-in registration may still be present. This fork does not write `dm_sourcedata`; uninstall here removes `dm_migrationfailure` but not every legacy artefact. When programme sign-off requires ADR-0001 timestamp semantics only, remove stale plug-in registration and `dm_sourcedata` data manually before cutover.
 
 ## Sync execution
 
@@ -54,6 +54,7 @@ Entity mappings, cutover windows, validation queries, and sign-off criteria for 
 
 ## Troubleshooting
 
-- Connection failures: verify certificate thumbprint or PFX import, Entra app and application users, and security roles ([Entra certificate guide](ENTRA-CERTIFICATE.md)). For OAuth, verify redirect (`http://localhost/`).
+- Connection failures: verify certificate thumbprint or PFX import, Entra app and application users, and security roles ([Entra certificate guide](ENTRA-CERTIFICATE.md)).
+- Install or uninstall component failures (`prvCreateEntity`, etc.): [Install DVMig components](INSTALL-DVMIG-COMPONENTS.md).
 - Repeated failures on one entity: inspect `dm_migrationfailure` rows and the Serilog log paths in the [CLI guide](CLI-GUIDE.md#logging).
 - Questions about upstream engine behaviour: [danielsolin/dvmig](https://github.com/danielsolin/dvmig). Questions about this fork: [SUPPORT.md](../SUPPORT.md).
