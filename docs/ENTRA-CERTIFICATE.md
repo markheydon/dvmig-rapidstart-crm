@@ -67,8 +67,11 @@ The devcontainer persists `~/.dotnet/corefx/cryptography/x509stores` so thumbpri
 
 ### 4. Create application users
 
+Authenticate **pac** separately for each environment URL. Your signed-in user needs Power Platform administrator rights (or equivalent) in **both** environments:
+
 ```bash
 pac auth create --environment "https://your-target.crm.dynamics.com"
+pac auth create --environment "https://your-source.crm.dynamics.com"
 sv run bash scripts/entra/assign-application-users.sh
 ```
 

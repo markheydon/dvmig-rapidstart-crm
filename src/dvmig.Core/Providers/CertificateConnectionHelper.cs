@@ -130,6 +130,9 @@ public static class CertificateConnectionHelper
     /// </summary>
     public static string? TryGetCertificatePath(string connectionString)
     {
+        if (!IsCertificateAuthentication(connectionString))
+            return null;
+
         var fromString = GetConnectionValue(connectionString, CertificatePathKey);
 
         if (!string.IsNullOrWhiteSpace(fromString))
@@ -143,12 +146,29 @@ public static class CertificateConnectionHelper
     }
 
     /// <summary>
+    /// Whether the connection string selects certificate authentication.
+    /// </summary>
+    internal static bool IsCertificateAuthentication(string connectionString)
+    {
+        var authType = GetConnectionValue(connectionString, "AuthType");
+
+        return string.Equals(
+           authType,
+           "Certificate",
+           StringComparison.OrdinalIgnoreCase
+        );
+    }
+
+    /// <summary>
     /// Applies the environment certificate path to a thumbprint-only connection string.
     /// </summary>
     internal static string ApplyCertificatePathFromEnvironment(
        string connectionString
     )
     {
+        if (!IsCertificateAuthentication(connectionString))
+            return connectionString;
+
         if (GetConnectionValue(connectionString, CertificatePathKey) != null)
             return connectionString;
 

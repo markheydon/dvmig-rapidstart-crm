@@ -73,12 +73,15 @@ public class ConnectionManager(ISettingsService settingsService)
 
             if (!useStored)
             {
-                connStr = PromptConnectionString(direction);
+                connStr = PromptConnectionString(
+                   direction,
+                   DefaultGuidedCertificateSetup(storedConn)
+                );
             }
         }
         else
         {
-            connStr = PromptConnectionString(direction);
+            connStr = PromptConnectionString(direction, defaultGuidedSetup: true);
         }
 
         var provider = await CliUI.RunStatusAsync(
@@ -149,11 +152,25 @@ public class ConnectionManager(ISettingsService settingsService)
         return provider;
     }
 
-    private static string PromptConnectionString(ConnectionDirection direction)
+    private static bool DefaultGuidedCertificateSetup(string? storedConnectionString)
+    {
+        if (string.IsNullOrEmpty(storedConnectionString))
+            return true;
+
+        return storedConnectionString.Contains(
+           "AuthType=Certificate",
+           StringComparison.OrdinalIgnoreCase
+        );
+    }
+
+    private static string PromptConnectionString(
+       ConnectionDirection direction,
+       bool defaultGuidedSetup
+    )
     {
         var useGuided = AnsiConsole.Confirm(
            "Use certificate guided setup?".t(),
-           true
+           defaultGuidedSetup
         );
 
         if (useGuided)

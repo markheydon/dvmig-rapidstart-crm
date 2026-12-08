@@ -87,4 +87,71 @@ public class CertificateConnectionHelperTests
             );
         }
     }
+
+    [Fact]
+    public void ApplyCertificatePathFromEnvironment_IgnoresNonCertificateAuth()
+    {
+        var previous = Environment.GetEnvironmentVariable(
+           CertificateConnectionHelper.CertificatePathEnvironmentVariable
+        );
+
+        try
+        {
+            Environment.SetEnvironmentVariable(
+               CertificateConnectionHelper.CertificatePathEnvironmentVariable,
+               "/from/env.pfx"
+            );
+
+            const string oauth =
+               "AuthType=OAuth;Url=https://x.crm.dynamics.com;" +
+               "RedirectUri=http://localhost/;LoginPrompt=Auto;";
+
+            var applied =
+               CertificateConnectionHelper.ApplyCertificatePathFromEnvironment(
+                  oauth
+               );
+
+            Assert.Equal(oauth, applied);
+            Assert.Null(CertificateConnectionHelper.TryGetCertificatePath(oauth));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(
+               CertificateConnectionHelper.CertificatePathEnvironmentVariable,
+               previous
+            );
+        }
+    }
+
+    [Fact]
+    public void TryGetCertificatePath_IgnoresEnvironmentForClientSecret()
+    {
+        var previous = Environment.GetEnvironmentVariable(
+           CertificateConnectionHelper.CertificatePathEnvironmentVariable
+        );
+
+        try
+        {
+            Environment.SetEnvironmentVariable(
+               CertificateConnectionHelper.CertificatePathEnvironmentVariable,
+               "/from/env.pfx"
+            );
+
+            const string clientSecret =
+               "AuthType=ClientSecret;Url=https://x.crm.dynamics.com;" +
+               "ClientId=11111111-1111-1111-1111-111111111111;" +
+               "ClientSecret=secret;";
+
+            Assert.Null(
+               CertificateConnectionHelper.TryGetCertificatePath(clientSecret)
+            );
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(
+               CertificateConnectionHelper.CertificatePathEnvironmentVariable,
+               previous
+            );
+        }
+    }
 }
