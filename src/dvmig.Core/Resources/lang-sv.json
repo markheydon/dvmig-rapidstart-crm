@@ -38,9 +38,11 @@
    "Connection failed: {0}": "Anslutningen misslyckades: {0}",
    "Is this a Legacy CRM (OnPrem) environment?": "Är detta en Legacy CRM (OnPrem)-miljö?",
    "Sync Recommended": "Synkronisera rekommenderade",
+   "Sync RapidStart CRM": "Synkronisera RapidStart CRM",
    "Sync Selected": "Synkronisera valda",
    "pick entities": "välj entiteter",
    "Re-sync Recommended": "Omsynkronisera rekommenderade",
+   "Re-sync RapidStart CRM": "Omsynkronisera RapidStart CRM",
    "Re-sync Selected": "Omsynkronisera valda",
    "Install DVMig Components": "Installera DVMig-komponenter",
    "Uninstall DVMig Components": "Avinstallera DVMig-komponenter",
@@ -75,5 +77,8 @@
    "No records found for {0}.": "Inga poster hittades for {0}.",
    "Initializing...": "Initierar...",
    "Sync aborted for {0}:": "Synkronisering avbröts för {0}:",
-   "{0} Finished!": "{0} färdigställd!"
+   "{0} Finished!": "{0} färdigställd!",
+   "Include inactive records?": "Inkludera inaktiva poster?",
+   "Non-activity tables: only statecode Active/Open (0) when the entity supports state. Activities sync all rows.": "Icke-aktivitetstabeller: endast statecode Active/Open (0) när entiteten stöder tillstånd. Aktiviteter synkroniserar alla rader.",
+   "Non-activity tables: active and inactive (all state codes). Activities sync all rows.": "Icke-aktivitetstabeller: aktiva och inaktiva (alla tillståndskoder). Aktiviteter synkroniserar alla rader."
 }

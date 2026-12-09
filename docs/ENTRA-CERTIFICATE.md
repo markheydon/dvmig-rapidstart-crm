@@ -51,6 +51,18 @@ Organisation-level **Read** on: `account`, `contact`, `task`, `email`, `phonecal
 
 Organisation-level **Create**, **Read**, **Write**, **Append**, **Append To** on: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`, and **`dm_migrationfailure`** (failure logging). **Delete** on **`dm_migrationfailure`** only (clears the failure log from the CLI). **Read** on `systemuser`; miscellaneous privilege **Act on Behalf of Another User**.
 
+**One-off RapidStart to D365 copy (`dvmig.RsToD365`, same target org):** add organisation-level privileges on:
+
+| Table | Logical name | Minimum for the tool |
+| --- | --- | --- |
+| Case (D365) | `incident` | **Create**, **Read**, **Write**, **Append**, **Append To** |
+| Opportunity (D365) | `opportunity` | **Create**, **Read**, **Write**, **Append**, **Append To** |
+| Note | `annotation` | **Read**, **Write** (re-parent `objectid`) |
+| RapidStart Case | `fw_case` | **Read**, **Write** (stamp `MIGRATED` on success) |
+| RapidStart Opportunity | `fw_opportunity` | **Read**, **Write** (stamp on success) |
+
+Creating **opportunity** in a D365 Sales org often triggers reads on catalog tables even when the migration copies only core fields. If create fails with `prvReadProduct` on **`discounttype`** (Discount List), add organisation **Read** on **`discounttype`**. If further catalog errors appear, add **Read** on the named table (common examples: `product`, `pricelevel`, `uom`).
+
 **Metadata (required for sync and failure-log checks):** same as source: **`prvReadEntity`** / **`prvReadAttribute`** at organisation depth ([Metadata privileges](#metadata-privileges-for-application-users)).
 
 ### Metadata privileges for application users

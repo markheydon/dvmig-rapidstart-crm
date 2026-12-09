@@ -269,6 +269,10 @@ public static class CliUI
                  ct => syncActions.HandleRecommendedSyncAsync(ct, false)
               ),
               new(
+                 "Sync RapidStart CRM".t(),
+                 ct => syncActions.HandleRapidStartCrmSyncAsync(ct, false)
+              ),
+              new(
                  $"{"Sync Selected".t()} " +
                  $"{UiMarkup.Grey}" +
                  $"({"pick entities".t()})[/]",
@@ -283,6 +287,10 @@ public static class CliUI
               new(
                  "Re-sync Recommended".t(),
                  ct => syncActions.HandleRecommendedSyncAsync(ct, true)
+              ),
+              new(
+                 "Re-sync RapidStart CRM".t(),
+                 ct => syncActions.HandleRapidStartCrmSyncAsync(ct, true)
               ),
               new(
                  $"{"Re-sync Selected".t()} " +
@@ -439,6 +447,16 @@ public static class CliUI
         );
     }
 
+    private static string FormatEntityPickerLabel(EntityMetadata entity)
+    {
+        var label = entity.DisplayName?.UserLocalizedLabel?.Label;
+
+        if (string.IsNullOrWhiteSpace(label))
+            return entity.LogicalName;
+
+        return $"{label} ({entity.LogicalName})";
+    }
+
     public static async Task<List<string>?> SelectEntitiesAsync(
        IEntityService entityService,
        IDataverseProvider provider
@@ -467,7 +485,7 @@ public static class CliUI
               $"{UiMarkup.Blue}<space>[/] to toggle, " +
               $"{UiMarkup.Green}<enter>[/] to accept)[/]"
            )
-           .UseConverter(e => e.DisplayName.UserLocalizedLabel.Label);
+           .UseConverter(FormatEntityPickerLabel);
 
         foreach (var entity in entities)
         {
@@ -502,7 +520,7 @@ public static class CliUI
               $"{UiMarkup.Grey}" +
               "(Move up and down to reveal more)[/]"
            )
-           .UseConverter(e => e.DisplayName.UserLocalizedLabel.Label);
+           .UseConverter(FormatEntityPickerLabel);
 
         foreach (var entity in entities)
         {

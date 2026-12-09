@@ -21,6 +21,18 @@ public class SyncQueryBuilderTests
     }
 
     [Fact]
+    public void ApplyOpenRecordsFilter_NoOp_ForKnownActivityEntity()
+    {
+        var query = new QueryExpression("email");
+        var meta = CreateMetadataWithStateCode("email");
+        var options = new SyncOptions { MigrateOpenRecordsOnly = true };
+
+        SyncQueryBuilder.ApplyOpenRecordsFilter(query, meta, options);
+
+        Assert.False(ContainsStateCodeEqualsZero(query.Criteria));
+    }
+
+    [Fact]
     public void ApplyOpenRecordsFilter_NoOp_WhenOptionDisabled()
     {
         var query = new QueryExpression("account");
@@ -103,7 +115,32 @@ public class SyncQueryBuilderTests
         return false;
     }
 
-    private static EntityMetadata CreateMetadataWithStateCode()
+    [Fact]
+    public void IsActivityEntity_UsesMetadataWhenNotInCatalog()
+    {
+        var meta = new EntityMetadata { LogicalName = "custom_activity" };
+
+        typeof(EntityMetadata).GetProperty(nameof(EntityMetadata.IsActivity))?
+           .SetValue(meta, true);
+
+        Assert.True(
+           SyncQueryBuilder.IsActivityEntity("custom_activity", meta)
+        );
+    }
+
+    [Fact]
+    public void DataverseEntities_TryGetByLogicalName_ResolvesAccount()
+    {
+        Assert.True(
+           DataverseEntities.TryGetByLogicalName("account", out var entity)
+        );
+
+        Assert.False(entity.IsActivityEntity);
+    }
+
+    private static EntityMetadata CreateMetadataWithStateCode(
+       string logicalName = "account"
+    )
     {
         var state = new StateAttributeMetadata
         {
@@ -113,7 +150,7 @@ public class SyncQueryBuilderTests
         typeof(AttributeMetadata).GetProperty(nameof(AttributeMetadata.IsValidForRead))?
            .SetValue(state, true);
 
-        var metadata = new EntityMetadata { LogicalName = "account" };
+        var metadata = new EntityMetadata { LogicalName = logicalName };
 
         typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
            metadata,

@@ -22,11 +22,10 @@ The source schema is usually a **subset** of the target. Sync reads attributes p
 
 ### Data in scope (all migrated tables)
 
-- Migrate only records that are **open** (active) at cutover **for every entity** included in the migration, not only `account`.
-- Treat **inactive**, **deactivated**, and other **closed historical** rows as **out of scope** across all tables (for example inactive accounts, completed or cancelled records where state or status marks them closed).
-- Operators validate success against **active** row counts and business views, not total rows in the source org.
-
-Until programme-wide sync filters enforce that rule in the tool, the engine may still **attempt** out-of-scope rows and log failures; those outcomes do not change the in-scope definition above.
+- Migrate only records that are **open** (active) at cutover on **non-activity** entities (for example accounts, contacts, cases, opportunities, and other party or transaction tables that use `statecode`).
+- **Activities** (email, task, phone call, appointment, and other activity types) migrate **all** rows linked to in-scope parties; completed or cancelled activity state is expected and in scope.
+- Treat **inactive**, **deactivated**, and other **closed historical** rows as **out of scope** on non-activity tables (for example inactive accounts, closed cases where policy excludes them).
+- Operators validate party and transaction tables against **active** row counts and business views; activity tables against the activity sets tied to migrated parties.
 
 ---
 

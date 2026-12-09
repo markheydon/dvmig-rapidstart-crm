@@ -122,6 +122,27 @@ public static class SystemConstants
         public static readonly DataverseEntity Case =
            new("incident", true, false, true);
 
+        public static readonly DataverseEntity FwCase =
+           new("fw_case", true, false, true);
+
+        public static readonly DataverseEntity FwOpportunity =
+           new("fw_opportunity", true, false, true);
+
+        public static readonly DataverseEntity FwOpportunityCloses =
+           new("fw_opportunitycloses", true, false, true);
+
+        public static readonly DataverseEntity MhcgDomainName =
+           new("mhcg_domainname", true, false, true);
+
+        public static readonly DataverseEntity MhcgHostedSite =
+           new("mhcg_hostedsite", true, false, true);
+
+        public static readonly DataverseEntity MhcgLicenseActivity =
+           new("mhcg_licenseactivity", true, false, true);
+
+        public static readonly DataverseEntity MhcgMicrosoft365Tenant =
+           new("mhcg_microsoft365tenant", true, false, true);
+
         public static readonly DataverseEntity Entitlement =
            new("entitlement", true, false, true);
 
@@ -163,6 +184,29 @@ public static class SystemConstants
                .ThenBy(e => e.IsActivityEntity)
                .ThenBy(e => e.Name)
                .ToList();
+        }
+
+        private static readonly Dictionary<string, DataverseEntity> ByLogicalName =
+           ToList().ToDictionary(e => e.Name, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Resolves a programme-known entity definition by logical name.
+        /// </summary>
+        public static bool TryGetByLogicalName(
+           string logicalName,
+           out DataverseEntity entity
+        )
+        {
+            if (ByLogicalName.TryGetValue(logicalName, out var found))
+            {
+                entity = found;
+
+                return true;
+            }
+
+            entity = null!;
+
+            return false;
         }
     }
 
@@ -346,6 +390,19 @@ public static class SystemConstants
               .Select(e => e.Name)
               .ToList()
               .AsReadOnly();
+
+        public static IReadOnlyList<string> RapidStartCrmEntities { get; } =
+           new[]
+           {
+           "account",
+           "contact",
+           "fw_case",
+           "fw_opportunity",
+           "appointment",
+           "email",
+           "phonecall",
+           "task"
+           }.AsReadOnly();
     }
 
     /// <summary>

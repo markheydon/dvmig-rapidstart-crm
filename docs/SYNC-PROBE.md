@@ -30,7 +30,7 @@ The probe prints:
 
 - WhoAmI for source and target (`OrganizationId`, `UserId`) and URLs from settings.
 - Whether `dm_migrationfailure` metadata is ready on the target (log only; no install).
-- Source and target account counts and paged primary-key overlap. Source counts use the same **in-scope open** filter as sync (`statecode` 0 when the entity supports state); target counts are all rows.
+- Source and target account counts and paged primary-key overlap. Source account counts use the same **in-scope open** filter as account sync (`statecode` 0); activity entities are not open-filtered in the full CLI sync. Target counts are all rows.
 - A warning when every source account ID already exists on the target and `ForceResync` is false (the engine will skip all accounts without creating rows).
 
 It then asks:

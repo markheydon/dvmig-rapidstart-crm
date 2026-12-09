@@ -18,6 +18,11 @@ public class SystemConstantsTests
         Assert.Contains(entities, e => e.Name == "email");
         Assert.Contains(entities, e => e.Name == "systemuser");
         Assert.Contains(entities, e => e.Name == "activityparty");
+        Assert.Contains(entities, e => e.Name == "fw_case");
+        Assert.Contains(entities, e => e.Name == "fw_opportunity");
+        Assert.Contains(entities, e => e.Name == "fw_opportunitycloses");
+        Assert.Contains(entities, e => e.Name == "mhcg_domainname");
+        Assert.Contains(entities, e => e.Name == "mhcg_microsoft365tenant");
     }
 
     [Fact]
@@ -85,5 +90,54 @@ public class SystemConstantsTests
         Assert.DoesNotContain("activityparty", entities);
         Assert.DoesNotContain("queue", entities);
         Assert.DoesNotContain("template", entities);
+        Assert.Contains("fw_case", entities);
+        Assert.Contains("fw_opportunity", entities);
+        Assert.Contains("fw_opportunitycloses", entities);
+        Assert.Contains("mhcg_domainname", entities);
+        Assert.Contains("mhcg_hostedsite", entities);
+        Assert.Contains("mhcg_licenseactivity", entities);
+        Assert.Contains("mhcg_microsoft365tenant", entities);
+    }
+
+    [Fact]
+    public void MhcgEntities_AreSelectableOnly_NotInRecommendedOrRapidStart()
+    {
+        var recommended = SyncSettings.RecommendedEntities;
+        var rapidStart = SyncSettings.RapidStartCrmEntities;
+
+        foreach (var name in new[]
+        {
+           "mhcg_domainname",
+           "mhcg_hostedsite",
+           "mhcg_licenseactivity",
+           "mhcg_microsoft365tenant"
+        })
+        {
+            Assert.Contains(name, SyncSettings.DefaultVisibleEntities);
+            Assert.DoesNotContain(name, recommended);
+            Assert.DoesNotContain(name, rapidStart);
+        }
+    }
+
+    [Fact]
+    public void RapidStartCrmEntities_HasStableOrderAndContents()
+    {
+        var entities = SyncSettings.RapidStartCrmEntities;
+
+        Assert.Equal(8, entities.Count);
+        Assert.Equal("account", entities[0]);
+        Assert.Equal("contact", entities[1]);
+        Assert.Equal("fw_case", entities[2]);
+        Assert.Equal("fw_opportunity", entities[3]);
+        Assert.Equal("appointment", entities[4]);
+        Assert.Equal("email", entities[5]);
+        Assert.Equal("phonecall", entities[6]);
+        Assert.Equal("task", entities[7]);
+
+        foreach (var name in SyncSettings.RecommendedEntities)
+            Assert.Contains(name, entities);
+
+        Assert.DoesNotContain("fw_caseprocess", entities);
+        Assert.DoesNotContain("activitypointer", entities);
     }
 }

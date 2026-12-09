@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\dvmig.Core\dvmig.Core.csproj" />
+    <ProjectReference Include="..\dvmig.RsToD365\dvmig.RsToD365.csproj" />
   </ItemGroup>
 
 </Project>

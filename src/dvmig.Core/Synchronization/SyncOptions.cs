@@ -39,7 +39,8 @@ public class SyncOptions
 
     /// <summary>
     /// Gets or sets a value indicating whether to sync only open records
-    /// (source <c>statecode</c> 0) when the entity supports state.
+    /// (source <c>statecode</c> 0) on non-activity entities that support
+    /// state. Activity entities sync all rows regardless of this flag.
     /// </summary>
     public bool MigrateOpenRecordsOnly { get; set; } = true;
 

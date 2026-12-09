@@ -17,6 +17,7 @@
   <Folder Name="/src/">
     <Project Path="src/dvmig.Cli/dvmig.Cli.csproj" />
     <Project Path="src/dvmig.Core/dvmig.Core.csproj" />
+    <Project Path="src/dvmig.RsToD365/dvmig.RsToD365.csproj" />
     <Project Path="src/dvmig.SyncProbe/dvmig.SyncProbe.csproj" />
     <Project Path="src/dvmig.Tests/dvmig.Tests.csproj" />
   </Folder>

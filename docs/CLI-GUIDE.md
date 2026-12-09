@@ -85,11 +85,12 @@ Menu labels match the terminal UI in `dvmig.Cli`.
 Before sync, the CLI validates that the target has the `dm_migrationfailure` schema required for failure logging. If not, it offers to run the same provisioning as **Install DVMig Components** automatically. That path needs Dataverse metadata privileges; it fails under certificate auth with **dvmig Target Writer** only. Provision the table first ([Install DVMig components](INSTALL-DVMIG-COMPONENTS.md)).
 
 - **Sync Recommended:** Syncs non-system entities defined for the programme default set: `account`, `contact`, `task`, `email`, `phonecall`, `appointment`.
-- **Sync Selected:** Choose entities manually.
-- **Sync View:** Sync records from a view (personal and public views). View filters are combined with the programme default **open-only** rule (`statecode` 0 when the entity supports state). Use views for extra constraints; historic inactive rows remain out of scope per [GOALS.md](../GOALS.md).
+- **Sync RapidStart CRM:** Syncs the RapidStart programme preset: the Recommended set plus `fw_case` and `fw_opportunity` (parties first, then Case and Opportunity, then activities). Business process flow tables are not included.
+- **Sync Selected:** Choose entities manually. After you confirm the entity list, the CLI asks **Include inactive records?** (default **No**). **No** keeps the programme **open-only** rule on non-activity entities; **Yes** includes inactive rows on those tables for that run only. Activities sync all rows either way.
+- **Sync View:** Sync records from a view (personal and public views). After you pick the view, the same **Include inactive records?** prompt appears (default **No**). View filters still apply; when the answer is **No**, the programme **open-only** rule is also applied on non-activity entities (`statecode` 0 when the entity supports state). Use views for extra constraints; historic inactive party rows stay out of scope unless you answer **Yes** on the prompt.
 
-By default, sync reads attributes from the **source** schema and applies records to the **target** schema. Only **open** rows are included (`SyncOptions.MigrateOpenRecordsOnly`, default on). The sync plan screen states this rule before you confirm.
-- **Re-sync Recommended** / **Re-sync Selected:** Same as above but ignores existing sync state and forces updates.
+By default, sync reads attributes from the **source** schema and applies records to the **target** schema. **Sync Recommended** and **Sync RapidStart CRM** always use **open-only** on non-activity entities (`SyncOptions.MigrateOpenRecordsOnly`, default on) without asking. Activities are not filtered by state. The sync plan screen states the scope rule before you confirm.
+- **Re-sync Recommended** / **Re-sync RapidStart CRM** / **Re-sync Selected:** Same as above but ignores existing sync state and forces updates.
 
 ### Maintenance (target environment)
 
@@ -102,7 +103,7 @@ Maintenance actions use the **target** connection string (certificate applicatio
 ### Data Management
 
 - **Generate Sample Data** (source): Seeds mock data on the source environment.
-- **Wipe Data on Target:** Purges data on the **target** only. Destructive; confirm environment and backups first.
+- **Wipe Data on Target:** Purges data on the **target** only. Presets: **All Recommended Entities**, **All RapidStart CRM Entities** (matches the RapidStart sync list), or **Select Specific Entities**. Destructive; confirm environment and backups first.
 
 ### Settings and exit
 

@@ -56,6 +56,49 @@ public static class EntityHelper
     }
 
     /// <summary>
+    /// Reads an option set attribute as an integer when the SDK stored it as
+    /// <see cref="OptionSetValue"/>, a numeric type, or a parseable string.
+    /// </summary>
+    /// <param name="entity">The entity record.</param>
+    /// <param name="attributeLogicalName">The attribute logical name.</param>
+    /// <returns>The option value, or null when the attribute is missing or empty.</returns>
+    public static int? GetOptionSetInt(Entity entity, string attributeLogicalName)
+    {
+        if (!entity.Contains(attributeLogicalName))
+            return null;
+
+        return CoerceToOptionSetInt(entity[attributeLogicalName]);
+    }
+
+    /// <summary>
+    /// Coerces a Dataverse attribute value to an option set integer.
+    /// </summary>
+    /// <param name="value">The raw attribute value.</param>
+    /// <returns>The option value, or null when the value is null or not recognised.</returns>
+    public static int? CoerceToOptionSetInt(object? value)
+    {
+        if (value == null)
+            return null;
+
+        if (value is OptionSetValue osv)
+            return osv.Value;
+
+        if (value is AliasedValue aliased)
+            return CoerceToOptionSetInt(aliased.Value);
+
+        if (value is int i)
+            return i;
+
+        if (value is long l)
+            return (int)l;
+
+        if (value is string s && int.TryParse(s, out var parsed))
+            return parsed;
+
+        return null;
+    }
+
+    /// <summary>
     /// Determines whether an exception represents a transient Dataverse 
     /// error.
     /// </summary>

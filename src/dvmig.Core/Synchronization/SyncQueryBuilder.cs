@@ -2,6 +2,7 @@ using dvmig.Core.Shared;
 using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 using static dvmig.Core.Shared.SystemConstants;
+using static dvmig.Core.Shared.SystemConstants.DataverseEntities;
 
 namespace dvmig.Core.Synchronization;
 
@@ -17,7 +18,8 @@ public static class SyncQueryBuilder
 
     /// <summary>
     /// Adds a source <c>statecode = 0</c> constraint when the option is
-    /// enabled and metadata includes a readable state attribute.
+    /// enabled, the entity is not an activity, and metadata includes a
+    /// readable state attribute.
     /// </summary>
     public static void ApplyOpenRecordsFilter(
        QueryExpression query,
@@ -26,6 +28,9 @@ public static class SyncQueryBuilder
     )
     {
         if (!options.MigrateOpenRecordsOnly)
+            return;
+
+        if (IsActivityEntity(query.EntityName, sourceMeta))
             return;
 
         if (!EntityHasReadableStateCode(sourceMeta))
@@ -70,6 +75,24 @@ public static class SyncQueryBuilder
         {
             ColumnSet = new ColumnSet(false)
         };
+    }
+
+    /// <summary>
+    /// Programme rule: activity rows (email, task, and so on) are not
+    /// restricted to open state; parties and other non-activity tables are.
+    /// </summary>
+    public static bool IsActivityEntity(
+       string logicalName,
+       EntityMetadata? sourceMeta
+    )
+    {
+        if (TryGetByLogicalName(logicalName, out var known) &&
+            known.IsActivityEntity)
+        {
+            return true;
+        }
+
+        return sourceMeta?.IsActivity == true;
     }
 
     private static bool EntityHasReadableStateCode(EntityMetadata? sourceMeta)

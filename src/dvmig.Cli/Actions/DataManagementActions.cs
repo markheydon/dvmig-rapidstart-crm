@@ -58,6 +58,7 @@ public class DataManagementActions(
     private enum WipeTargetChoice
     {
         AllRecommended,
+        AllRapidStartCrm,
         SpecificEntities
     }
 
@@ -86,6 +87,8 @@ public class DataManagementActions(
               .UseConverter(c => c switch
               {
                   WipeTargetChoice.AllRecommended => "All Recommended Entities",
+                  WipeTargetChoice.AllRapidStartCrm =>
+                  "All RapidStart CRM Entities",
                   WipeTargetChoice.SpecificEntities =>
                   "Select Specific Entities",
                   _ => throw new ArgumentOutOfRangeException(nameof(c))
@@ -111,7 +114,13 @@ public class DataManagementActions(
         }
         else
         {
-            var list = SyncSettings.RecommendedEntities
+            var presetEntities = wipeChoice == WipeTargetChoice.AllRapidStartCrm
+               ? SyncSettings.RapidStartCrmEntities
+               : SyncSettings.RecommendedEntities;
+
+            selectedEntities = presetEntities.ToList();
+
+            var list = presetEntities
                .Select(e =>
                   char.ToUpper(e[0], CultureInfo.InvariantCulture) +
                   e.Substring(1)

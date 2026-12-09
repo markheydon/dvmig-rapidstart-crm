@@ -37,9 +37,9 @@ For menu detail and connection strings, see the [CLI guide](CLI-GUIDE.md).
 
 ## Sync execution
 
-1. Prefer **Synchronization → Sync Recommended** for the programme default entity set (`account`, `contact`, `task`, `email`, `phonecall`, `appointment`). Use **Sync Selected** when you need a subset.
+1. Prefer **Synchronization → Sync RapidStart CRM** for a full programme rehearsal: Recommended entities plus `fw_case` and `fw_opportunity` (business process flow tables are excluded). Use **Sync Recommended** when you only need parties and activities, or **Sync Selected** for a subset. **Sync Selected** and **Sync View** can include inactive non-activity rows when you answer **Yes** to **Include inactive records?**; presets stay open-only.
 
-2. After a successful initial pass, use **Re-sync Recommended** or **Re-sync Selected** only when you intentionally want to ignore prior sync state and force updates.
+2. After a successful initial pass, use **Re-sync RapidStart CRM**, **Re-sync Recommended**, or **Re-sync Selected** only when you intentionally want to ignore prior sync state and force updates.
 
 3. Review **Maintenance → View Recorded Migration Failures** before sign-off; resolve or document remaining rows.
 
@@ -60,9 +60,10 @@ The source attribute set is usually smaller than the target. Sync retrieves from
 
 ### Data in scope
 
-- Migrate only **open** records at cutover for **every** synced table (`statecode` 0 where the entity supports state).
-- **Inactive**, **deactivated**, and closed historical rows are **out of scope** on all entities.
-- Sign off using **in-scope** counts (active/open views or filtered queries), not raw org totals.
+- Migrate only **open** records at cutover on **non-activity** tables (`statecode` 0 where the entity supports state).
+- **Activities** (email, task, phone call, appointment, and so on) migrate all rows; completed activity state is normal.
+- **Inactive**, **deactivated**, and closed historical rows are **out of scope** on non-activity tables.
+- Sign off using **in-scope** counts (active/open views or filtered queries for parties; activity sets tied to migrated records), not raw org totals.
 
 ### Re-runs
 
@@ -72,12 +73,27 @@ A second sync with `ForceResync` off skips rows whose ids already exist on the t
 
 Use [Account sync probe](SYNC-PROBE.md) to rehearse a single entity without the full CLI UI. Source preflight counts in the probe match the open-only sync filter.
 
+### One-off RapidStart Case and Opportunity to Dynamics 365
+
+When **fw_case** and **fw_opportunity** rows already exist in the **target** org and you need native **incident** and **opportunity** rows with activities and notes re-parented (not a cross-environment sync), use **dvmig.RsToD365**:
+
+```bash
+dotnet run --project src/dvmig.RsToD365 -c Release --no-build
+```
+
+- Uses the saved **target** connection string from **dvmig.Cli** Settings (same folder as `settings.json`).
+- Default is **dry-run** (lists planned creates and resumes only). Pass **`--apply`** to write.
+- Processes **open** RapidStart rows only (`statecode` 0). Activities and notes are not filtered by state.
+- On full success, prefixes the RapidStart primary name with **`MIGRATED `**; re-runs skip those rows. Failures leave the name unchanged so the next run retries.
+- Resume state is stored in `rs-to-d365-progress.json` next to settings so a partial run does not create duplicate Dynamics rows.
+- The tool uses the **target** application user (**dvmig Target Writer** plus **Basic User**). Extend **Target Writer** with D365 **Case** (`incident`), **Opportunity**, **`annotation`**, and RapidStart **`fw_case`** / **`fw_opportunity`** privileges before **`--apply`**. See [Entra certificate guide](ENTRA-CERTIFICATE.md#dvmig-target-writer-target-environment).
+
 Entity mappings, cutover windows, validation queries, and formal sign-off criteria beyond the above are tracked under [GOALS.md](../GOALS.md) G3. Extend this section or link to approved external runbook material as programme decisions land.
 
 ## Data management (non-production only)
 
 - **Generate Sample Data** affects the **source** environment.
-- **Wipe Data on Target** removes data on the **target** only. Treat it as destructive; confirm environment and backups before use.
+- **Wipe Data on Target** removes data on the **target** only. Choose **All RapidStart CRM Entities** to match the RapidStart sync preset, or **All Recommended Entities** for the smaller default set. Treat wipe as destructive; confirm environment and backups before use.
 
 ## Troubleshooting
 
@@ -86,5 +102,8 @@ Entity mappings, cutover windows, validation queries, and formal sign-off criter
 - Sync or maintenance fails with `prvReadEntity`: Add organisation **Read Entity** to both programme roles per environment ([Entra certificate guide](ENTRA-CERTIFICATE.md)).
 - Repeated failures on one entity: inspect `dm_migrationfailure` rows and the Serilog log paths in the [CLI guide](CLI-GUIDE.md#logging).
 - **Account Contact subgrid empty after contact sync succeeded:** standard links use `contact.parentcustomerid`. Re-run sync (not force re-sync) updates existing target rows with the same GUID; earlier builds skipped rows that already existed on the target. Use SyncProbe `--diagnose-relationship <accountId> <contactId>` to compare source and target.
-- **Task sync fails on `fw_case` / `fw_opportunity`:** open tasks often regard RapidStart **Case** (`fw_case`) or **Opportunity** (`fw_opportunity`). Until those tables are in scope, the engine strips `regardingobjectid` when dependency resolution or privileges block the regarding row (`StripMissingDependencies` is on by default in the CLI). To migrate regarding intact, add **Read** (source) and **Read/Write** (target) on those tables to the application user roles and include cases in the sync plan.
+- **Task sync fails on `fw_case` / `fw_opportunity`:** open tasks often regard RapidStart **Case** (`fw_case`) or **Opportunity** (`fw_opportunity`). Use **Sync RapidStart CRM** so those tables migrate before activities. Add **Read** (source) and **Read/Write** (target) on `fw_case` and `fw_opportunity` to the application user roles. If those tables are out of scope, the engine strips `regardingobjectid` when dependency resolution or privileges block the regarding row (`StripMissingDependencies` is on by default in the CLI).
+- **`dvmig.RsToD365` fails with `prvCreateIncident`:** **Target Writer** does not include D365 **Case** by default. Add **Create** (and the other RsToD365 table privileges) on **`incident`** to **dvmig Target Writer**, publish, wait a minute for role cache, then re-run with **`--apply`**.
+- **`dvmig.RsToD365` fails on `discounttype` / `prvReadProduct` when creating opportunity:** add organisation **Read** on **`discounttype`** (and any further catalog tables named in the error). See [Entra certificate guide](ENTRA-CERTIFICATE.md#dvmig-target-writer-target-environment).
+- **`dvmig.RsToD365` and closed activities:** only **open** activities (`statecode` 0) are re-parented. Completed or cancelled rows stay regarding the RapidStart record; notes still move when the update succeeds.
 - Questions about upstream engine behaviour: [danielsolin/dvmig](https://github.com/danielsolin/dvmig). Questions about this fork: [SUPPORT.md](../SUPPORT.md).

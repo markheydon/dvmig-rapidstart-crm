@@ -49,12 +49,15 @@ public class SyncActions(
             return;
         }
 
+        var migrateOpenRecordsOnly = PromptMigrateOpenRecordsOnly();
+
         if (!await ShowSyncPlanAsync(
            engine,
            userResolver,
            selectedEntities,
            forceResync,
-           ct
+           ct,
+           migrateOpenRecordsOnly: migrateOpenRecordsOnly
         ))
             return;
 
@@ -65,7 +68,8 @@ public class SyncActions(
            syncEntityService,
            selectedEntities,
            forceResync,
-           ct
+           ct,
+           migrateOpenRecordsOnly: migrateOpenRecordsOnly
         );
     }
 
@@ -127,6 +131,8 @@ public class SyncActions(
 
             var selectedEntities = new List<string> { logicalName };
 
+            var migrateOpenRecordsOnly = PromptMigrateOpenRecordsOnly();
+
             if (!await ShowSyncPlanAsync(
                engine,
                userResolver,
@@ -134,7 +140,8 @@ public class SyncActions(
                forceResync,
                ct,
                query,
-               viewName
+               viewName,
+               migrateOpenRecordsOnly: migrateOpenRecordsOnly
             ))
             {
                 CliUI.Pause();
@@ -150,7 +157,8 @@ public class SyncActions(
                selectedEntities,
                forceResync,
                ct,
-               query
+               query,
+               migrateOpenRecordsOnly: migrateOpenRecordsOnly
             );
         }
         catch (Exception ex)
@@ -167,6 +175,31 @@ public class SyncActions(
        bool forceResync = false
     )
     {
+        await HandlePresetSyncAsync(
+           SyncSettings.RecommendedEntities,
+           ct,
+           forceResync
+        );
+    }
+
+    public async Task HandleRapidStartCrmSyncAsync(
+       CancellationToken ct,
+       bool forceResync = false
+    )
+    {
+        await HandlePresetSyncAsync(
+           SyncSettings.RapidStartCrmEntities,
+           ct,
+           forceResync
+        );
+    }
+
+    private async Task HandlePresetSyncAsync(
+       IReadOnlyList<string> entities,
+       CancellationToken ct,
+       bool forceResync
+    )
+    {
         var (source, target, engine, userResolver, syncEntityService) =
            await SetupSyncEngineAsync();
 
@@ -174,12 +207,12 @@ public class SyncActions(
            userResolver == null || syncEntityService == null)
             return;
 
-        var recommendedEntities = SyncSettings.RecommendedEntities.ToList();
+        var entityList = entities.ToList();
 
         if (!await ShowSyncPlanAsync(
            engine,
            userResolver,
-           recommendedEntities,
+           entityList,
            forceResync,
            ct
         ))
@@ -190,10 +223,18 @@ public class SyncActions(
            source,
            target,
            syncEntityService,
-           recommendedEntities,
+           entityList,
            forceResync,
            ct
         );
+    }
+
+    private static bool PromptMigrateOpenRecordsOnly()
+    {
+        var includeInactive =
+           CliUI.Confirm("Include inactive records?".t(), false);
+
+        return !includeInactive;
     }
 
     private async Task<bool> ShowSyncPlanAsync(
@@ -203,7 +244,8 @@ public class SyncActions(
        bool forceResync,
        CancellationToken ct,
        QueryExpression? query = null,
-       string? viewName = null
+       string? viewName = null,
+       bool migrateOpenRecordsOnly = true
     )
     {
         await CliUI.RunStatusAsync(
@@ -305,12 +347,13 @@ public class SyncActions(
 
         AnsiConsole.WriteLine();
 
-        AnsiConsole.MarkupLine(
-           $"{UiMarkup.Grey}" +
-           "Only records with statecode Active/Open (0) are included " +
-           "when the entity supports state." +
-           "[/]"
-        );
+        var scopeNote = migrateOpenRecordsOnly
+           ? ("Non-activity tables: only statecode Active/Open (0) when " +
+              "the entity supports state. Activities sync all rows.").t()
+           : ("Non-activity tables: active and inactive (all state codes). " +
+              "Activities sync all rows.").t();
+
+        AnsiConsole.MarkupLine($"{UiMarkup.Grey}{scopeNote}[/]");
 
         AnsiConsole.WriteLine();
 
@@ -334,7 +377,8 @@ public class SyncActions(
        List<string> entities,
        bool forceResync,
        CancellationToken ct,
-       QueryExpression? customQuery = null
+       QueryExpression? customQuery = null,
+       bool migrateOpenRecordsOnly = true
     )
     {
         var syncTimer = SyncTimer.StartNew();
@@ -387,7 +431,7 @@ public class SyncActions(
                               MaxDegreeOfParallelism = maxThreads,
                               ForceResync = forceResync,
                               PreserveAuditData = true,
-                              MigrateOpenRecordsOnly = true
+                              MigrateOpenRecordsOnly = migrateOpenRecordsOnly
                           };
 
                           var sourceCountQuery = query != null
