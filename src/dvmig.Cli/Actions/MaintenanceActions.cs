@@ -88,13 +88,15 @@ public class MaintenanceActions(
 
         foreach (var failure in failures)
             table.AddRow(
-               failure.EntityLogicalName,
-               failure.SourceId,
-               failure.TimestampUtc.ToString(
-                  "yyyy-MM-dd HH:mm:ss",
-                  CultureInfo.InvariantCulture
+               Markup.Escape(failure.EntityLogicalName),
+               Markup.Escape(failure.SourceId),
+               Markup.Escape(
+                  failure.TimestampUtc.ToString(
+                     "yyyy-MM-dd HH:mm:ss",
+                     CultureInfo.InvariantCulture
+                  )
                ),
-               failure.ErrorMessage
+               Markup.Escape(failure.ErrorMessage)
             );
 
         AnsiConsole.Write(table);
