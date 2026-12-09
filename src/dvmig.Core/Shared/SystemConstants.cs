@@ -257,6 +257,7 @@ public static class SystemConstants
         public const string Address1Id = "address1_addressid";
         public const string Address2Id = "address2_addressid";
         public const string Name = "name";
+        public const string CustomerTypeCode = "customertypecode";
         public const string Telephone1 = "telephone1";
         public const string Address1Line1 = "address1_line1";
         public const string Address1City = "address1_city";
@@ -328,6 +329,7 @@ public static class SystemConstants
         public const string CannotBeSetOnCreation =
            "cannot be set on creation";
         public const string OutsideValidRange = "outside the valid range";
+        public const string AttributeNotOnEntity = "doesn't contain attribute";
         public const string MissingPrivilege = "is missing prv";
         public const string Privilege = "privilege";
         public const string TooManyRequests = "too many requests";

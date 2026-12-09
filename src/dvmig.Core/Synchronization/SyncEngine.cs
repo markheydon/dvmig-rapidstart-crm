@@ -365,7 +365,8 @@ public class SyncEngine : ISyncEngine
 
         if (msg.Contains(ErrorKeywords.CannotBeModified) ||
             msg.Contains(ErrorKeywords.CannotBeSetOnCreation) ||
-            msg.Contains(ErrorKeywords.OutsideValidRange))
+            msg.Contains(ErrorKeywords.OutsideValidRange) ||
+            msg.Contains(ErrorKeywords.AttributeNotOnEntity))
         {
             var success = await StripAttributeAndRetryAsync(
                ex,
@@ -940,32 +941,53 @@ public class SyncEngine : ISyncEngine
        CT ct
     )
     {
-        var match = Regex.Match(ex.Message, @"'(\w+)'");
+        var attr = TryExtractAttributeNameFromException(ex.Message);
 
-        if (match.Success)
+        if (string.IsNullOrEmpty(attr))
         {
-            var attr = match.Groups[1].Value;
-
-            if (entity.Attributes.Contains(attr))
+            foreach (Match match in Regex.Matches(ex.Message, @"'([^']+)'"))
             {
-                _logger.Warning("Stripping problematic attribute '{0}'", attr);
+                var candidate = match.Groups[1].Value;
 
-                entity.Attributes.Remove(attr);
-
-                var sourceRetry = EntityHelper.Clone(sourceEntity);
-                sourceRetry.Attributes.Remove(attr);
-
-                var res = await SyncRecordAsync(
-                   sourceRetry,
-                   options.CloneWithForceResync(),
-                   ct
-                );
-
-                return res.Success;
+                if (entity.Attributes.Contains(candidate))
+                {
+                    attr = candidate;
+                    break;
+                }
             }
         }
 
-        return false;
+        if (string.IsNullOrEmpty(attr) || !entity.Attributes.Contains(attr))
+            return false;
+
+        _logger.Warning("Stripping problematic attribute '{0}'", attr);
+
+        entity.Attributes.Remove(attr);
+
+        var sourceRetry = EntityHelper.Clone(sourceEntity);
+        sourceRetry.Attributes.Remove(attr);
+
+        var res = await SyncRecordAsync(
+           sourceRetry,
+           options.CloneWithForceResync(),
+           ct
+        );
+
+        return res.Success;
+    }
+
+    private static string? TryExtractAttributeNameFromException(string message)
+    {
+        var nameMatch = Regex.Match(
+           message,
+           @"attribute with Name = '([^']+)'",
+           RegexOptions.IgnoreCase
+        );
+
+        if (nameMatch.Success)
+            return nameMatch.Groups[1].Value;
+
+        return null;
     }
 
     private static OptionSetValue? ToOptionSetValue(object? value)

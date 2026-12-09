@@ -67,13 +67,41 @@ public class EntityService : IEntityService
             if (ForbiddenAttributes.Contains(attribute.Key))
                 continue;
 
-            var attrMetadata = metadata.Attributes?
-               .FirstOrDefault(a => a.LogicalName == attribute.Key);
+            var targetAttributes = metadata.Attributes;
 
-            if (attrMetadata != null &&
-                attrMetadata.IsValidForCreate == false &&
-                attrMetadata.IsValidForUpdate == false)
-                continue;
+            if (targetAttributes is { Length: > 0 })
+            {
+                var attrMetadata = targetAttributes.FirstOrDefault(
+                   a => a.LogicalName == attribute.Key
+                );
+
+                if (attrMetadata == null)
+                {
+                    _logger.Debug(
+                       "Skipping attribute {Attr} for {Entity}:{Id}; not " +
+                       "on target schema.",
+                       attribute.Key,
+                       sourceEntity.LogicalName,
+                       sourceEntity.Id
+                    );
+
+                    continue;
+                }
+
+                if (attrMetadata.IsValidForCreate == false &&
+                    attrMetadata.IsValidForUpdate == false)
+                    continue;
+            }
+            else
+            {
+                var attrMetadata = targetAttributes?
+                   .FirstOrDefault(a => a.LogicalName == attribute.Key);
+
+                if (attrMetadata != null &&
+                    attrMetadata.IsValidForCreate == false &&
+                    attrMetadata.IsValidForUpdate == false)
+                    continue;
+            }
 
             var value = attribute.Value;
 
@@ -117,7 +145,13 @@ public class EntityService : IEntityService
                 );
             }
 
-            targetEntity[attribute.Key] = value;
+            value = ProgrammeOptionSetRemaps.Apply(
+               sourceEntity.LogicalName,
+               attribute.Key,
+               value
+            );
+
+            targetEntity[attribute.Key] = value!;
         }
 
         targetEntity[DataverseAttributes
@@ -329,19 +363,51 @@ public class EntityService : IEntityService
                 a.IsValidForUpdate == true)))
            .Select(a => a.LogicalName)
            .Where(name => !string.IsNullOrEmpty(name))
-           .Distinct()
-           .ToArray();
+           .Distinct(StringComparer.OrdinalIgnoreCase)
+           .ToList();
 
-        if (attributes.Length == 0)
+        if (_target != null)
+        {
+            var targetMeta = await GetMetadataAsync(logicalName, ct);
+
+            if (targetMeta?.Attributes != null)
+            {
+                var targetNames = new HashSet<string>(
+                   targetMeta.Attributes
+                      .Select(a => a.LogicalName)
+                      .Where(n => !string.IsNullOrEmpty(n)),
+                   StringComparer.OrdinalIgnoreCase
+                );
+
+                var before = attributes.Count;
+                attributes = attributes
+                   .Where(targetNames.Contains)
+                   .ToList();
+
+                var omitted = before - attributes.Count;
+
+                if (omitted > 0)
+                {
+                    _logger.Debug(
+                       "ColumnSet for {Entity} omits {Count} source " +
+                       "attribute(s) not on target schema.",
+                       logicalName,
+                       omitted
+                    );
+                }
+            }
+        }
+
+        if (attributes.Count == 0)
             return new ColumnSet(true);
 
         _logger.Debug(
            "Configured ColumnSet for {Entity} with {Count} attributes.",
            logicalName,
-           attributes.Length
+           attributes.Count
         );
 
-        return new ColumnSet(attributes);
+        return new ColumnSet(attributes.ToArray());
     }
 
     /// <inheritdoc />

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using dvmig.Core.Interfaces;
 using dvmig.Core.Shared;
 using dvmig.Core.Synchronization;
@@ -95,6 +96,66 @@ public class EntityServiceTests
     }
 
     [Fact]
+    public async Task GetValidColumnsAsync_ExcludesSourceOnlyAttributes_NotOnTarget()
+    {
+        const string sourceOnlyAttribute = "fw_oppviewmode";
+
+        var source = Substitute.For<IDataverseProvider>();
+        source.GetEntityMetadataAsync(
+           "contact",
+           Arg.Any<CancellationToken>()
+        ).Returns(CreateContactMetadata(includeSourceOnlyAttribute: true));
+
+        var target = Substitute.For<IDataverseProvider>();
+        target.GetEntityMetadataAsync(
+           "contact",
+           Arg.Any<CancellationToken>()
+        ).Returns(CreateContactMetadata(includeSourceOnlyAttribute: false));
+
+        var service = new EntityService(
+           Substitute.For<ILogger>(),
+           target,
+           source
+        );
+
+        var columnSet = await service.GetValidColumnsAsync(
+           "contact",
+           TestContext.Current.CancellationToken
+        );
+
+        Assert.NotNull(columnSet.Columns);
+        Assert.Contains("fullname", columnSet.Columns);
+        Assert.DoesNotContain(sourceOnlyAttribute, columnSet.Columns);
+    }
+
+    [Fact]
+    public async Task PrepareEntityForTargetAsync_OmitsAttributesMissingOnTarget()
+    {
+        const string sourceOnlyAttribute = "fw_oppviewmode";
+
+        var targetMetadata = CreateContactMetadata(includeSourceOnlyAttribute: false);
+        var service = new EntityService(Substitute.For<ILogger>());
+
+        var sourceEntity = new Entity("contact", Guid.NewGuid())
+        {
+            ["fullname"] = "Example Contact",
+            [sourceOnlyAttribute] = 0
+        };
+
+        var prepared = await service.PrepareEntityForTargetAsync(
+           sourceEntity,
+           targetMetadata,
+           new SyncOptions(),
+           Substitute.For<IUserService>(),
+           new ConcurrentDictionary<string, Guid>(),
+           TestContext.Current.CancellationToken
+        );
+
+        Assert.Equal("Example Contact", prepared.GetAttributeValue<string>("fullname"));
+        Assert.False(prepared.Contains(sourceOnlyAttribute));
+    }
+
+    [Fact]
     public async Task GetMigrationEntitiesAsync_CanReturnAllEntities()
     {
         var provider = CreateProvider(
@@ -158,6 +219,32 @@ public class EntityServiceTests
 
         SetMetadataProperty(metadata, nameof(EntityMetadata.PrimaryIdAttribute), "accountid");
         SetMetadataProperty(metadata, nameof(EntityMetadata.PrimaryNameAttribute), "name");
+        typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
+           metadata,
+           attributes.ToArray()
+        );
+
+        return metadata;
+    }
+
+    private static EntityMetadata CreateContactMetadata(bool includeSourceOnlyAttribute)
+    {
+        var attributes = new List<AttributeMetadata>
+        {
+            CreateSyncableAttribute("contactid"),
+            CreateSyncableAttribute("fullname")
+        };
+
+        if (includeSourceOnlyAttribute)
+            attributes.Add(CreateSyncableAttribute("fw_oppviewmode"));
+
+        var metadata = new EntityMetadata
+        {
+            LogicalName = "contact"
+        };
+
+        SetMetadataProperty(metadata, nameof(EntityMetadata.PrimaryIdAttribute), "contactid");
+        SetMetadataProperty(metadata, nameof(EntityMetadata.PrimaryNameAttribute), "fullname");
         typeof(EntityMetadata).GetProperty("Attributes")?.SetValue(
            metadata,
            attributes.ToArray()

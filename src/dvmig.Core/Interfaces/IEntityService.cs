@@ -16,8 +16,8 @@ public interface IEntityService
     #region Preparation & Mapping
 
     /// <summary>
-    /// Prepares a source entity for creation or update in the target 
-    /// environment.
+    /// Prepares a source entity for creation or update in the target
+    /// environment. Attributes not defined on the target metadata are omitted.
     /// </summary>
     Task<Entity> PrepareEntityForTargetAsync(
        Entity sourceEntity,
@@ -61,7 +61,8 @@ public interface IEntityService
 
     /// <summary>
     /// Generates a ColumnSet of attributes to retrieve from the source
-    /// environment during synchronization.
+    /// environment during synchronization. Attributes not on the target
+    /// schema are omitted.
     /// </summary>
     Task<ColumnSet> GetValidColumnsAsync(
        string logicalName,

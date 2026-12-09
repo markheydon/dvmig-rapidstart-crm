@@ -41,7 +41,7 @@ Start account sync? [y/n]
 
 On **y**, it calls `InitializeSyncAsync` and `SyncAsync("account", …)` with the same `SyncOptions` defaults as the CLI sync workflow (`MigrateOpenRecordsOnly`, `PreserveAuditData`, `StripMissingDependencies`, parallelism and auto-create from settings).
 
-Retrieve columns are built from **source** metadata so RapidStart-only fields are read from the source; **target** metadata governs writes. Target-only solution fields (for example from D365 Sales) are not requested from the source.
+Retrieve columns use **source** metadata intersected with **target** attributes: only fields that exist on both environments are queried from the source. Target-only solution fields (for example from D365 Sales) are not requested; source-only columns that were never published to production (for example some `fw_*` fields) are omitted from retrieve and write.
 
 After sync it prints count deltas and a one-line summary. Detailed engine messages go to the same Serilog file as the CLI (see [CLI guide](CLI-GUIDE.md#logging)).
 

@@ -119,6 +119,65 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task SyncRecordAsync_StripsAttributeMissingOnTargetEntity()
+    {
+        var contactId = Guid.NewGuid();
+
+        var contact = new Entity(DataverseEntities.Contact.Name, contactId)
+        {
+            [DataverseAttributes.FullName] = "Test Contact",
+            ["fw_oppviewmode"] = 0
+        };
+
+        var targetMetadata = CreateContactMetadataForSync(
+           includeFwOppViewMode: false
+        );
+
+        _target.GetEntityMetadataAsync(
+           DataverseEntities.Contact.Name,
+           Arg.Any<CancellationToken>()
+        ).Returns(targetMetadata);
+
+        int callCount = 0;
+
+        _target.CreateAsync(
+           Arg.Is<Entity>(e => e.LogicalName == DataverseEntities.Contact.Name),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        ).Returns(callInfo =>
+        {
+            callCount++;
+
+            var entity = callInfo.ArgAt<Entity>(0);
+
+            if (entity.Attributes.Contains("fw_oppviewmode"))
+            {
+                throw new InvalidOperationException(
+                   "'contact' entity doesn't contain attribute with " +
+                   "Name = 'fw_oppviewmode' and NameMapping = 'Logical' " +
+                   "(look up attribute by name is case-sensitive)."
+                );
+            }
+
+            return Task.FromResult(contactId);
+        });
+
+        var (result, failureMessage) = await _engine.SyncRecordAsync(
+           contact,
+           new SyncOptions(),
+           TestContext.Current.CancellationToken
+        );
+
+        Assert.True(result, failureMessage);
+        Assert.Equal(1, callCount);
+        await _target.Received(1).CreateAsync(
+           Arg.Is<Entity>(e => !e.Attributes.Contains("fw_oppviewmode")),
+           Arg.Any<CancellationToken>(),
+           Arg.Any<Guid?>()
+        );
+    }
+
+    [Fact]
     public async Task SyncRecordAsync_SyncDependency_WhenMissing()
     {
         var accountId = Guid.NewGuid();
@@ -587,5 +646,57 @@ public class SyncEngineTests
            Arg.Any<CancellationToken>(),
            Arg.Any<Guid?>()
         );
+    }
+
+    private static EntityMetadata CreateContactMetadataForSync(
+       bool includeFwOppViewMode
+    )
+    {
+        var attributes = new List<AttributeMetadata>
+        {
+            CreateStringAttribute("contactid"),
+            CreateStringAttribute("fullname")
+        };
+
+        if (includeFwOppViewMode)
+            attributes.Add(CreateStringAttribute("fw_oppviewmode"));
+
+        var metadata = new EntityMetadata
+        {
+            LogicalName = DataverseEntities.Contact.Name
+        };
+
+        typeof(EntityMetadata).GetProperty(nameof(EntityMetadata.PrimaryIdAttribute))
+           ?.SetValue(metadata, "contactid");
+
+        typeof(EntityMetadata).GetProperty(nameof(EntityMetadata.PrimaryNameAttribute))
+           ?.SetValue(metadata, "fullname");
+
+        typeof(EntityMetadata).GetProperty(nameof(EntityMetadata.Attributes))
+           ?.SetValue(metadata, attributes.ToArray());
+
+        return metadata;
+    }
+
+    private static StringAttributeMetadata CreateStringAttribute(string logicalName)
+    {
+        var attribute = new StringAttributeMetadata
+        {
+            LogicalName = logicalName
+        };
+
+        typeof(AttributeMetadata).GetProperty(nameof(AttributeMetadata.IsLogical))
+           ?.SetValue(attribute, false);
+
+        typeof(AttributeMetadata).GetProperty(nameof(AttributeMetadata.IsValidForRead))
+           ?.SetValue(attribute, true);
+
+        typeof(AttributeMetadata).GetProperty(nameof(AttributeMetadata.IsValidForCreate))
+           ?.SetValue(attribute, true);
+
+        typeof(AttributeMetadata).GetProperty(nameof(AttributeMetadata.IsValidForUpdate))
+           ?.SetValue(attribute, true);
+
+        return attribute;
     }
 }
