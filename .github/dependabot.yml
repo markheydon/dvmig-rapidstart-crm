@@ -14,7 +14,16 @@ updates:
     labels:
       - type/chore
     ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "Microsoft.EntityFrameworkCore.*"
+        update-types:
+          - version-update:semver-major
       - dependency-name: "Microsoft.Extensions.*"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "Npgsql.*"
         update-types:
           - version-update:semver-major
     groups:
@@ -34,10 +43,21 @@ updates:
         update-types:
           - minor
           - patch
-      analyzers:
+      aspnetcore:
         patterns:
-          - "*Analyzers*"
-          - Microsoft.CodeAnalysis.*
+          - Microsoft.AspNetCore.*
+        update-types:
+          - minor
+          - patch
+      entity-framework:
+        patterns:
+          - Microsoft.EntityFrameworkCore.*
+        update-types:
+          - minor
+          - patch
+      npgsql:
+        patterns:
+          - Npgsql.*
         update-types:
           - minor
           - patch
